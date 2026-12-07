@@ -571,25 +571,7 @@
       </div>
     </header>
 
-    <!-- Panel de Personalización de Atmósfera de Fondo -->
-    <section class="crystal-panel" style="padding: 0.9rem 1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem;">
-      <div style="display: flex; align-items: center; gap: 0.5rem;">
-        <span style="width: 8px; height: 8px; border-radius: 50%; background: #ffffff; display: inline-block;"></span>
-        <span style="font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffff;">Atmósfera de Fondo</span>
-      </div>
-
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; flex: 1; justify-content: flex-end;">
-        <div style="display: flex; align-items: center; gap: 0.55rem; min-width: 185px; flex: 1; max-width: 260px;">
-          <span style="font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap;">Brillo</span>
-          <input type="range" id="bg-int-slider" class="mono-slider" min="25" max="175" value="100" step="1" />
-          <span id="bg-int-val" style="font-family: var(--font-mono); font-size: 0.72rem; color: #e4e4e7; min-width: 38px; text-align: right;">100%</span>
-        </div>
-
-        <button type="button" id="btn-reset-bg" class="btn-mono-glass" style="padding: 0.42rem 0.78rem; font-size: 0.74rem; white-space: nowrap;">
-          Volver al original
-        </button>
-      </div>
-    </section>
+    <!-- Atmósfera de fondo fija en configuración original (saturación 0%, brillo base 100%) -->
 
     <!-- Hero Grid: Modo Aleatorio + Sistema de Semillas -->
     <section class="hero-grid">
@@ -913,15 +895,12 @@
 
         this.hueOffset = Math.floor(Math.random() * 360);
         this.saturation = 0.0;
-        this.intensity = 1.0;
+        this.intensity = 0.25;
         this.autoHue = true;
         this.hueSpeed = 18;
 
         this.time = Math.random() * 100;
         this.baseSpeed = 0.0042;
-        this.pulseBoost = 0;
-        this.clickSatBoost = 0;
-        this.clickIntBoost = 0;
         this.streakSatBoost = 0;
         this.streakIntBoost = 0;
         this.lastAppliedSat = -1;
@@ -929,9 +908,14 @@
         this.lastFrameTime = 0;
         this.frameInterval = this.isMobile ? 33 : 16;
 
+        const totalGridNodes = (this.gridCols + 1) * (this.gridRows + 1);
         this.nodes = [];
-        this.nodeDx = new Float32Array((this.gridCols + 1) * (this.gridRows + 1));
-        this.nodeDy = new Float32Array((this.gridCols + 1) * (this.gridRows + 1));
+        this.nodePhase = new Float32Array(totalGridNodes);
+        this.nodeLocalEnergy = new Float32Array(totalGridNodes);
+        this.nodeLocalTimer = new Float32Array(totalGridNodes);
+        this.nodeLocalDuration = new Float32Array(totalGridNodes);
+        this.nodeDx = new Float32Array(totalGridNodes);
+        this.nodeDy = new Float32Array(totalGridNodes);
         this.paletteLUT = new Uint8Array(256 * 3);
 
         this.initGrid();
@@ -942,12 +926,20 @@
 
       initGrid() {
         this.nodes = [];
+        let idx = 0;
         for (let y = 0; y <= this.gridRows; y++) {
           for (let x = 0; x <= this.gridCols; x++) {
             this.nodes.push({
+              gx: x,
+              gy: y,
               baseAngle: Math.random() * Math.PI * 2,
               orbitSpeed: (0.45 + Math.random() * 0.75) * (Math.random() > 0.5 ? 1 : -1)
             });
+            this.nodePhase[idx] = Math.random() * Math.PI * 2;
+            this.nodeLocalEnergy[idx] = 0;
+            this.nodeLocalTimer[idx] = 0;
+            this.nodeLocalDuration[idx] = 1.35;
+            idx++;
           }
         }
       }
@@ -995,9 +987,9 @@
           basePrefs.zeroSatStartHue = Math.floor(Math.random() * 360);
         }
 
-        // Base persistente de fondo (sube más en saturación que en brillo con cada punto de racha)
+        // Base persistente de fondo: sube progresivamente desde 25% hasta 175% en la racha 18
         const clampedIntStep = Math.min(18, Math.max(0, streak));
-        const streakTargetIntPct = 100 + (clampedIntStep / 18) * 58;
+        const streakTargetIntPct = 25 + (clampedIntStep / 18) * 150;
         const effectiveIntPct = Math.max(basePrefs.intensity, streakTargetIntPct);
         this.intensity = Math.max(0.25, Math.min(1.75, effectiveIntPct / 100));
 
@@ -1028,11 +1020,23 @@
         };
       }
 
-      triggerRadialPulse(strength = 1.0) {
-        this.pulseBoost = Math.min(3.5, this.pulseBoost + 1.8 * strength);
-        // Al tocar/clic sube de golpe más la saturación que el brillo
-        this.clickSatBoost = Math.min(1.35, this.clickSatBoost + 0.52 * strength);
-        this.clickIntBoost = Math.min(0.75, this.clickIntBoost + 0.24 * strength);
+      triggerRadialPulse(strength = 1.0, clientX = null, clientY = null) {
+        if (clientX === null || clientY === null) return;
+        const nx = (clientX / Math.max(1, window.innerWidth)) * this.gridCols;
+        const ny = (clientY / Math.max(1, window.innerHeight)) * this.gridRows;
+        const radius = 2.6; // Solo afecta a los vectores circundantes
+
+        for (let i = 0; i < this.nodes.length; i++) {
+          const n = this.nodes[i];
+          const dist = Math.hypot(n.gx - nx, n.gy - ny);
+          if (dist < radius) {
+            const falloff = Math.pow(1 - dist / radius, 1.6);
+            const added = strength * falloff * 1.35;
+            this.nodeLocalEnergy[i] = Math.min(1.8, this.nodeLocalEnergy[i] + added);
+            this.nodeLocalTimer[i] = 0;
+            this.nodeLocalDuration[i] = 1.35;
+          }
+        }
       }
 
       rotateHueRGB(r, g, b, deg, sat = 1.0) {
@@ -1147,23 +1151,20 @@
         this.lastFrameTime = now;
 
         const step60 = dt * 60;
-        this.pulseBoost *= Math.pow(0.92, step60);
-        this.clickSatBoost *= Math.pow(0.90, step60);
-        this.clickIntBoost *= Math.pow(0.90, step60);
-        this.streakSatBoost *= Math.pow(0.955, step60);
-        this.streakIntBoost *= Math.pow(0.955, step60);
+        // Dentro de la racha: empieza bajando rápido y desacelera hacia el valor base
+        this.streakSatBoost *= Math.pow(0.945, step60);
+        this.streakIntBoost *= Math.pow(0.945, step60);
 
-        const speedMult = 1 + this.pulseBoost * 2.4;
-        this.time += this.baseSpeed * speedMult * step60;
+        this.time += this.baseSpeed * step60;
 
         const baseSat = this.saturation;
         const baseInt = this.intensity;
-        const dynSat = Math.min(1.65, baseSat + this.clickSatBoost + this.streakSatBoost);
-        const dynInt = Math.min(1.95, baseInt + this.clickIntBoost + this.streakIntBoost);
+        const dynSat = Math.min(1.65, baseSat + this.streakSatBoost);
+        const dynInt = Math.min(1.95, baseInt + this.streakIntBoost);
 
         let needsLUT = false;
         if (this.autoHue) {
-          this.hueOffset = (this.hueOffset + this.hueSpeed * speedMult * dt) % 360;
+          this.hueOffset = (this.hueOffset + this.hueSpeed * dt) % 360;
           needsLUT = true;
         }
         if (Math.abs(dynSat - this.lastAppliedSat) > 0.003 || Math.abs(dynInt - this.lastAppliedInt) > 0.003) {
@@ -1180,12 +1181,27 @@
           this.intensity = baseInt;
         }
 
+        // Actualización individual por nodo: el impulso local empieza bajando lento y acelera al final (1 - t^2)
         const totalNodes = this.nodes.length;
         for (let i = 0; i < totalNodes; i++) {
           const n = this.nodes[i];
-          const ang = n.baseAngle + this.time * n.orbitSpeed;
-          this.nodeDx[i] = Math.cos(ang);
-          this.nodeDy[i] = Math.sin(ang);
+          let localBoost = 0;
+          if (this.nodeLocalEnergy[i] > 0.001) {
+            this.nodeLocalTimer[i] += dt;
+            const t = Math.min(1, this.nodeLocalTimer[i] / this.nodeLocalDuration[i]);
+            if (t >= 1) {
+              this.nodeLocalEnergy[i] = 0;
+            } else {
+              // Curva cóncava: baja muy poco al inicio y acelera su descenso hacia el final
+              localBoost = this.nodeLocalEnergy[i] * (1 - t * t);
+            }
+          }
+          const localSpeedMult = 1 + localBoost * 3.8;
+          this.nodePhase[i] += this.baseSpeed * localSpeedMult * n.orbitSpeed * step60;
+          const ang = n.baseAngle + this.nodePhase[i];
+          const amp = 1 + localBoost * 0.45;
+          this.nodeDx[i] = Math.cos(ang) * amp;
+          this.nodeDy[i] = Math.sin(ang) * amp;
         }
 
         const data = this.imgData.data;
@@ -1195,19 +1211,47 @@
         const scaleX = 12 / w;
         const scaleY = 8 / h;
         let ptr = 0;
+        const stride = this.gridCols + 1;
 
         for (let py = 0; py < h; py++) {
           const gy = py * scaleY;
+          const row0 = Math.min(this.gridRows, Math.floor(gy * 0.55));
+          const rowOffset = row0 * stride;
           for (let px = 0; px < w; px++) {
             const gx = px * scaleX;
+            const col0 = Math.min(this.gridCols, Math.floor(gx * 0.55));
+            const nIdx = rowOffset + col0;
+
+            // Energía local alrededor del puntero/clic para saturar e iluminar solo esa zona
+            let localGlow = 0;
+            if (this.nodeLocalEnergy[nIdx] > 0.001) {
+              const t = Math.min(1, this.nodeLocalTimer[nIdx] / this.nodeLocalDuration[nIdx]);
+              localGlow = this.nodeLocalEnergy[nIdx] * (1 - t * t);
+            }
+
             const n1 = this.samplePerlin(gx * 0.55, gy * 0.55);
             const n2 = this.samplePerlin(gx * 0.95 + 1.8, gy * 0.95 + 1.2) * 0.45;
             const raw = (n1 + n2 + 0.78) / 1.56;
             const c = raw < 0 ? 0 : (raw > 1 ? 1 : raw);
             const idx = ((c * c * 255) | 0) * 3;
-            data[ptr] = lut[idx];
-            data[ptr + 1] = lut[idx + 1];
-            data[ptr + 2] = lut[idx + 2];
+
+            let r = lut[idx];
+            let g = lut[idx + 1];
+            let b = lut[idx + 2];
+
+            if (localGlow > 0.01) {
+              // Sube más la saturación cromática local que el brillo únicamente en los vectores circundantes
+              const locRgb = this.rotateHueRGB(242, 108, 22, this.hueOffset, Math.min(1.5, localGlow * 0.95));
+              const blend = Math.min(0.65, localGlow * 0.48);
+              const brightMult = 1 + localGlow * 0.24;
+              r = Math.min(255, Math.round((r * (1 - blend) + locRgb[0] * blend) * brightMult));
+              g = Math.min(255, Math.round((g * (1 - blend) + locRgb[1] * blend) * brightMult));
+              b = Math.min(255, Math.round((b * (1 - blend) + locRgb[2] * blend) * brightMult));
+            }
+
+            data[ptr] = r;
+            data[ptr + 1] = g;
+            data[ptr + 2] = b;
             data[ptr + 3] = 255;
             ptr += 4;
           }
@@ -1559,7 +1603,7 @@
       recentSeeds: [],
       filterCategory: 'all',
       searchQuery: '',
-      bgPrefs: { sat: 0, intensity: 100, zeroSatStartHue: null },
+      bgPrefs: { sat: 0, intensity: 25, zeroSatStartHue: null },
       pendingSetup: {
         modeCode: 0,
         isInfinite: false,
@@ -1588,7 +1632,7 @@
         if (data.bgPrefs) {
           appState.bgPrefs = {
             sat: 0,
-            intensity: Math.max(25, Math.min(175, Number(data.bgPrefs.intensity) || 100)),
+            intensity: 25,
             zeroSatStartHue: null
           };
         }
@@ -6198,12 +6242,17 @@
           ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.4;
           ctx.strokeRect(left, top, right - left, bottom - top);
 
-          const gGrad = ctx.createRadialGradient(planet.x, planet.y, planet.r, planet.x, planet.y, planet.r * 4.5);
-          gGrad.addColorStop(0, 'rgba(255,255,255,0.14)'); gGrad.addColorStop(1, 'transparent');
-          ctx.fillStyle = gGrad; ctx.beginPath(); ctx.arc(planet.x, planet.y, planet.r * 4.5, 0, Math.PI * 2); ctx.fill();
+          const fieldOuterR = planet.r * 6.75; // 150% del radio anterior (4.5 * 1.5)
+          const fieldMidR = planet.r * 3.75;   // 150% del anillo de referencia (2.5 * 1.5)
+
+          const gGrad = ctx.createRadialGradient(planet.x, planet.y, planet.r, planet.x, planet.y, fieldOuterR);
+          gGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
+          gGrad.addColorStop(0.45, 'rgba(255,255,255,0.08)');
+          gGrad.addColorStop(1, 'transparent');
+          ctx.fillStyle = gGrad; ctx.beginPath(); ctx.arc(planet.x, planet.y, fieldOuterR, 0, Math.PI * 2); ctx.fill();
 
           ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-          ctx.beginPath(); ctx.arc(planet.x, planet.y, planet.r * 2.5, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(planet.x, planet.y, fieldMidR, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
 
           ctx.fillStyle = 'rgba(255,255,255,0.85)';
           ctx.beginPath(); ctx.arc(planet.x, planet.y, planet.r, 0, Math.PI * 2); ctx.fill();
@@ -6630,7 +6679,7 @@
       document.addEventListener('pointerdown', e => {
         isTouchHold = true;
         panelCacheDirty = true;
-        if (perlin) perlin.triggerRadialPulse(0.6);
+        if (perlin) perlin.triggerRadialPulse(0.85, e.clientX, e.clientY);
         updateArenaSpecularHighlights(e.clientX, e.clientY, true);
         if (e.target && e.target.closest && e.target.closest('.btn-mono-primary, .btn-mono-glass, .cat-tab')) {
           audio.vibrate(10);
@@ -6639,9 +6688,10 @@
 
       document.addEventListener('pointermove', e => {
         if (e.pointerType === 'mouse') {
-          if (perlin) perlin.triggerRadialPulse(0.035);
+          if (perlin) perlin.triggerRadialPulse(0.09, e.clientX, e.clientY);
           processContinuousPointerVisuals(e.clientX, e.clientY);
         } else if (isTouchHold) {
+          if (perlin) perlin.triggerRadialPulse(0.12, e.clientX, e.clientY);
           processContinuousPointerVisuals(e.clientX, e.clientY);
         }
       }, { passive: true });
@@ -6656,38 +6706,13 @@
 
       loadStorage();
 
-      // Sincronizar control de brillo de atmósfera de fondo (saturación fija en 0%)
-      const intSlider = document.getElementById('bg-int-slider');
-      const intVal = document.getElementById('bg-int-val');
-
-      function applyBackgroundPrefs() {
-        appState.bgPrefs.sat = 0;
-        intSlider.value = appState.bgPrefs.intensity;
-        intVal.textContent = `${appState.bgPrefs.intensity}%`;
-
-        if (perlin) {
-          perlin.setSaturation(0);
-          perlin.setIntensity(appState.bgPrefs.intensity);
-          perlin.setAutoHue(true);
-        }
+      // Atmósfera de fondo fija en valores base (saturación 0%, brillo 25%)
+      appState.bgPrefs = { sat: 0, intensity: 25, zeroSatStartHue: null };
+      if (perlin) {
+        perlin.setSaturation(0);
+        perlin.setIntensity(25);
+        perlin.setAutoHue(true);
       }
-
-      applyBackgroundPrefs();
-
-      intSlider.addEventListener('input', e => {
-        appState.bgPrefs.intensity = parseInt(e.target.value, 10);
-        intVal.textContent = `${appState.bgPrefs.intensity}%`;
-        if (perlin) perlin.setIntensity(appState.bgPrefs.intensity);
-        saveStorage();
-      });
-
-      document.getElementById('btn-reset-bg').addEventListener('click', () => {
-        appState.bgPrefs = { sat: 0, intensity: 100, zeroSatStartHue: null };
-        applyBackgroundPrefs();
-        saveStorage();
-        audio.playClick(480, 0.05);
-        showToast('Brillo de fondo restaurado al original');
-      });
 
       renderMenuUI();
 
