@@ -920,6 +920,12 @@
         this.time = Math.random() * 100;
         this.baseSpeed = 0.0042;
         this.pulseBoost = 0;
+        this.clickSatBoost = 0;
+        this.clickIntBoost = 0;
+        this.streakSatBoost = 0;
+        this.streakIntBoost = 0;
+        this.lastAppliedSat = -1;
+        this.lastAppliedInt = -1;
         this.lastFrameTime = 0;
         this.frameInterval = this.isMobile ? 33 : 16;
 
@@ -979,6 +985,8 @@
         if (streak <= 0) {
           this.saturation = 0;
           this.intensity = Math.max(0.25, Math.min(1.75, basePrefs.intensity / 100));
+          this.streakSatBoost = 0;
+          this.streakIntBoost = 0;
           this.rebuildPaletteLUT();
           return { borderSatRatio: 0, borderRGB: '255, 255, 255' };
         }
@@ -987,19 +995,21 @@
           basePrefs.zeroSatStartHue = Math.floor(Math.random() * 360);
         }
 
-        // Brillo del fondo: sube de racha 1 a 18 hasta 175% (solo sube si supera el brillo elegido por el usuario)
+        // Base persistente de fondo (sube más en saturación que en brillo con cada punto de racha)
         const clampedIntStep = Math.min(18, Math.max(0, streak));
-        const streakTargetIntPct = 100 + (clampedIntStep / 18) * 75;
+        const streakTargetIntPct = 100 + (clampedIntStep / 18) * 58;
         const effectiveIntPct = Math.max(basePrefs.intensity, streakTargetIntPct);
         this.intensity = Math.max(0.25, Math.min(1.75, effectiveIntPct / 100));
 
-        // Rachas 1..5: solo brillo blanco en borde (saturación borde = 0, saturación fondo = 0)
-        // Rachas 6..10: saturación del borde sube de 0% a 100% (20% por racha)
-        // Rachas 11..15: saturación del fondo sube de 0% a 150% (30% por racha)
-        const borderSatRatio = streak <= 5 ? 0 : Math.min(1.0, (streak - 5) / 5);
-        const bgSatPct = streak <= 10 ? 0 : Math.min(150, (streak - 10) * 30);
-
+        const bgSatPct = streak <= 10 ? 0 : Math.min(125, (streak - 10) * 25);
         this.saturation = bgSatPct / 100;
+
+        // Pulso adicional por cada punto de racha (mayor magnitud en saturación que en brillo; decae exponencialmente)
+        this.streakSatBoost = Math.min(1.5, this.streakSatBoost + 0.14 + Math.min(15, streak) * 0.032);
+        this.streakIntBoost = Math.min(0.85, this.streakIntBoost + 0.07 + Math.min(15, streak) * 0.016);
+
+        // El borde conserva su saturación y brillo estables sin sufrir descenso
+        const borderSatRatio = streak <= 5 ? 0 : Math.min(1.0, (streak - 5) / 5);
         if (streak > 5) {
           this.hueOffset = (basePrefs.zeroSatStartHue + (streak - 5) * 28) % 360;
         }
@@ -1011,7 +1021,7 @@
             borderRGB: '255, 255, 255'
           };
         }
-        const borderRGB = this.rotateHueRGB(242, 108, 22, this.hueOffset, borderSatRatio);
+        const borderRGB = this.rotateHueRGB(242, 108, 22, this.hueOffset, Math.max(borderSatRatio, 0.85));
         return {
           borderSatRatio,
           borderRGB: `${borderRGB[0]}, ${borderRGB[1]}, ${borderRGB[2]}`
@@ -1020,6 +1030,9 @@
 
       triggerRadialPulse(strength = 1.0) {
         this.pulseBoost = Math.min(3.5, this.pulseBoost + 1.8 * strength);
+        // Al tocar/clic sube de golpe más la saturación que el brillo
+        this.clickSatBoost = Math.min(1.35, this.clickSatBoost + 0.52 * strength);
+        this.clickIntBoost = Math.min(0.75, this.clickIntBoost + 0.24 * strength);
       }
 
       rotateHueRGB(r, g, b, deg, sat = 1.0) {
@@ -1133,13 +1146,38 @@
         const dt = Math.min(0.05, elapsed / 1000);
         this.lastFrameTime = now;
 
-        this.pulseBoost *= 0.92;
-        const speedMult = 1 + this.pulseBoost * 2.4;
-        this.time += this.baseSpeed * speedMult * (dt * 60);
+        const step60 = dt * 60;
+        this.pulseBoost *= Math.pow(0.92, step60);
+        this.clickSatBoost *= Math.pow(0.90, step60);
+        this.clickIntBoost *= Math.pow(0.90, step60);
+        this.streakSatBoost *= Math.pow(0.955, step60);
+        this.streakIntBoost *= Math.pow(0.955, step60);
 
+        const speedMult = 1 + this.pulseBoost * 2.4;
+        this.time += this.baseSpeed * speedMult * step60;
+
+        const baseSat = this.saturation;
+        const baseInt = this.intensity;
+        const dynSat = Math.min(1.65, baseSat + this.clickSatBoost + this.streakSatBoost);
+        const dynInt = Math.min(1.95, baseInt + this.clickIntBoost + this.streakIntBoost);
+
+        let needsLUT = false;
         if (this.autoHue) {
           this.hueOffset = (this.hueOffset + this.hueSpeed * speedMult * dt) % 360;
+          needsLUT = true;
+        }
+        if (Math.abs(dynSat - this.lastAppliedSat) > 0.003 || Math.abs(dynInt - this.lastAppliedInt) > 0.003) {
+          needsLUT = true;
+        }
+
+        if (needsLUT) {
+          this.lastAppliedSat = dynSat;
+          this.lastAppliedInt = dynInt;
+          this.saturation = dynSat;
+          this.intensity = dynInt;
           this.rebuildPaletteLUT();
+          this.saturation = baseSat;
+          this.intensity = baseInt;
         }
 
         const totalNodes = this.nodes.length;
@@ -1215,7 +1253,7 @@
         this.ensureRunning();
       }
 
-      hslToRgbStr(h, s = 92, l = 60) {
+      hslToRgbStr(h, s = 100, l = 68) {
         s /= 100;
         l /= 100;
         const k = n => (n + h / 30) % 12;
@@ -1231,7 +1269,7 @@
           const speed = (isCritical ? 145 : 95) + Math.random() * 195;
           const isRainbow = isCritical && i % 2 === 1;
           const shardRGB = isRainbow
-            ? this.hslToRgbStr((i * (360 / cap) + Math.random() * 25) % 360, 94, 62)
+            ? this.hslToRgbStr((i * (360 / cap) + Math.random() * 25) % 360, 100, 68)
             : '255, 255, 255';
           this.shards.push({
             x, y,
@@ -1283,7 +1321,8 @@
           this.ctx.save();
           this.ctx.translate(s.x, s.y);
           this.ctx.rotate(s.rot);
-          this.ctx.fillStyle = `rgba(${s.rgb}, ${s.life * 0.9})`;
+          this.ctx.globalCompositeOperation = 'lighter';
+          this.ctx.fillStyle = `rgba(${s.rgb}, ${Math.min(1, s.life * 1.15)})`;
           this.ctx.beginPath();
           this.ctx.moveTo(0, -s.size);
           this.ctx.lineTo(s.size * 0.65, 0);
@@ -6098,13 +6137,28 @@
 
         let sx = 28, sy = height * rng.range(0.22, 0.42), svx = rng.range(155, 195), svy = rng.range(-15, 25);
         const orbitPts = [{ x: sx, y: sy }];
-        for (let step = 0; step < 300; step++) {
+        const hitRadius = planet.r + 3;
+        for (let step = 0; step < 1200; step++) {
           const dx = planet.x - sx, dy = planet.y - sy;
-          const d2 = Math.max(900, dx * dx + dy * dy), d = Math.sqrt(d2), a = planet.gm / d2;
+          const rawDistSq = dx * dx + dy * dy;
+          const d2 = Math.max(planet.r * planet.r, rawDistSq);
+          const d = Math.sqrt(d2), a = planet.gm / d2;
           svx += (a * dx / d) * 0.016; svy += (a * dy / d) * 0.016;
           sx += svx * 0.016; sy += svy * 0.016;
+
+          const newDx = sx - planet.x, newDy = sy - planet.y;
+          const newDist = Math.hypot(newDx, newDy);
+          if (newDist <= hitRadius) {
+            const impactAng = Math.atan2(newDy, newDx);
+            orbitPts.push({
+              x: planet.x + Math.cos(impactAng) * planet.r,
+              y: planet.y + Math.sin(impactAng) * planet.r
+            });
+            break;
+          }
+
           orbitPts.push({ x: sx, y: sy });
-          if (sx <= left || sx >= right || sy <= top || sy >= bottom || d <= planet.r) break;
+          if (sx <= left || sx >= right || sy <= top || sy >= bottom) break;
         }
         const exitPt = orbitPts[orbitPts.length - 1];
 
@@ -6255,8 +6309,9 @@
           locked = true;
           okBtn.classList.add('hidden');
           animIdx = 1;
+          const stepStride = Math.max(5, Math.ceil(orbitPts.length / 55));
           iv = setInterval(() => {
-            animIdx += 5;
+            animIdx += stepStride;
             render();
             if (animIdx >= orbitPts.length) {
               clearInterval(iv);
