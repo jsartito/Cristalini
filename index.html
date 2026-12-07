@@ -1213,21 +1213,44 @@
         let ptr = 0;
         const stride = this.gridCols + 1;
 
+        // Precalcular la curva de decaimiento (lenta al inicio -> rápida al final) por nodo
+        const nodeGlow = new Float32Array(totalNodes);
+        for (let i = 0; i < totalNodes; i++) {
+          if (this.nodeLocalEnergy[i] > 0.001) {
+            const t = Math.min(1, this.nodeLocalTimer[i] / this.nodeLocalDuration[i]);
+            nodeGlow[i] = this.nodeLocalEnergy[i] * (1 - t * t);
+          }
+        }
+
+        const normScaleX = this.gridCols / w;
+        const normScaleY = this.gridRows / h;
+
         for (let py = 0; py < h; py++) {
           const gy = py * scaleY;
-          const row0 = Math.min(this.gridRows, Math.floor(gy * 0.55));
-          const rowOffset = row0 * stride;
+          const ny = py * normScaleY;
+          const y0 = Math.floor(ny);
+          const y1 = Math.min(this.gridRows, y0 + 1);
+          const ty = ny - y0;
+          const sy = ty * ty * (3 - 2 * ty); // Suavizado Hermite para evitar bordes cuadrados
+          const row0Offset = y0 * stride;
+          const row1Offset = y1 * stride;
+
           for (let px = 0; px < w; px++) {
             const gx = px * scaleX;
-            const col0 = Math.min(this.gridCols, Math.floor(gx * 0.55));
-            const nIdx = rowOffset + col0;
+            const nx = px * normScaleX;
+            const x0 = Math.floor(nx);
+            const x1 = Math.min(this.gridCols, x0 + 1);
+            const tx = nx - x0;
+            const sx = tx * tx * (3 - 2 * tx);
 
-            // Energía local alrededor del puntero/clic para saturar e iluminar solo esa zona
-            let localGlow = 0;
-            if (this.nodeLocalEnergy[nIdx] > 0.001) {
-              const t = Math.min(1, this.nodeLocalTimer[nIdx] / this.nodeLocalDuration[nIdx]);
-              localGlow = this.nodeLocalEnergy[nIdx] * (1 - t * t);
-            }
+            // Interpolación bilineal suave entre los 4 nodos circundantes
+            const g00 = nodeGlow[row0Offset + x0];
+            const g10 = nodeGlow[row0Offset + x1];
+            const g01 = nodeGlow[row1Offset + x0];
+            const g11 = nodeGlow[row1Offset + x1];
+            const gx0 = g00 + sx * (g10 - g00);
+            const gx1 = g01 + sx * (g11 - g01);
+            const localGlow = gx0 + sy * (gx1 - gx0);
 
             const n1 = this.samplePerlin(gx * 0.55, gy * 0.55);
             const n2 = this.samplePerlin(gx * 0.95 + 1.8, gy * 0.95 + 1.2) * 0.45;
@@ -1239,11 +1262,13 @@
             let g = lut[idx + 1];
             let b = lut[idx + 2];
 
-            if (localGlow > 0.01) {
-              // Sube más la saturación cromática local que el brillo únicamente en los vectores circundantes
-              const locRgb = this.rotateHueRGB(242, 108, 22, this.hueOffset, Math.min(1.5, localGlow * 0.95));
-              const blend = Math.min(0.65, localGlow * 0.48);
-              const brightMult = 1 + localGlow * 0.24;
+            if (localGlow > 0.005) {
+              // Sube saturación y brillo de forma orgánica siguiendo el patrón de ondas Perlin (c)
+              const waveMask = 0.25 + 0.75 * c;
+              const effGlow = localGlow * waveMask;
+              const locRgb = this.rotateHueRGB(242, 108, 22, this.hueOffset, Math.min(1.5, effGlow * 1.15));
+              const blend = Math.min(0.62, effGlow * 0.5);
+              const brightMult = 1 + effGlow * 0.28;
               r = Math.min(255, Math.round((r * (1 - blend) + locRgb[0] * blend) * brightMult));
               g = Math.min(255, Math.round((g * (1 - blend) + locRgb[1] * blend) * brightMult));
               b = Math.min(255, Math.round((b * (1 - blend) + locRgb[2] * blend) * brightMult));
