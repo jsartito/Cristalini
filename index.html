@@ -1032,7 +1032,7 @@
           const n = this.nodes[i];
           const dist = Math.hypot(n.gx - nx, n.gy - ny);
           if (dist < radius) {
-            const falloff = Math.pow(1 - dist / radius, 1.6);
+            const falloff = Math.pow(1 - dist / radius, 4.0);
             const baseAdded = strength * falloff * 1.35;
             this.nodeLocalEnergy[i] = Math.min(2.4, this.nodeLocalEnergy[i] + baseAdded * rotMult);
             this.nodeLocalGlowEnergy[i] = Math.min(1.8, this.nodeLocalGlowEnergy[i] + baseAdded * satMult);
@@ -1597,13 +1597,13 @@
 
       { id: 16, cat: 'calculo', scaleType: 'quantity', levelDesc: (lv) => `${5 + lv * 4}–${11 + lv * 5} puntos`, title: 'Conteo flash', desc: 'Tras 3-2-1, observa el destello breve de puntos y estima cuántos aparecieron.' },
       { id: 17, cat: 'calculo', scaleType: 'quantity', levelDesc: (lv) => `${lv >= 6 ? 4 : 3} sumandos • ${lv >= 7 ? '5×5' : (lv >= 4 ? '4×4' : '3×3')} • ${Math.max(10.0, 15.0 - (lv - 1) * 0.55).toFixed(1)}s`, title: 'Suma objetivo', desc: 'Tras 3-2-1, selecciona las celdas que sumen el objetivo antes de que acabe el tiempo.' },
-      { id: 18, cat: 'calculo', scaleType: 'tolerance', title: '¿Qué área es mayor?', desc: 'Compara dos polígonos regulares distintos ligeramente desnivelados y elige el de mayor área.' },
+      { id: 18, cat: 'calculo', scaleType: 'binary', levelDesc: (lv) => `Diferencia área ~${Math.max(6, Math.round(5.5 + Math.max(3, 15 - (lv - 1) * 1.35) * 1.1))}%`, title: '¿Qué área es mayor?', desc: 'Compara dos polígonos regulares distintos ligeramente desnivelados y elige el de mayor área.' },
       { id: 19, cat: 'calculo', scaleType: 'tolerance', title: 'Porcentaje de llenado', desc: 'Tras 3-2-1, detén el llenado del recipiente justo en el porcentaje indicado.' },
       { id: 20, cat: 'calculo', scaleType: 'quantity', levelDesc: (lv) => `${Math.min(8, 3 + Math.floor(lv * 0.6))} ops • ${Math.max(5.5, 10.0 - (lv - 1) * 0.45).toFixed(1)}s`, title: 'Cálculo en cascada', desc: 'Tras 3-2-1, sigue operaciones encadenadas y responde antes de que expire el temporizador.' },
 
       { id: 21, cat: 'tiempo', scaleType: 'tolerance', title: 'Cronómetro a ciegas', desc: 'Prueba el clac, pasa el 3-2-1, escucha los clacs en 0.00s y 1.00s y detén el reloj oculto en la meta.' },
       { id: 22, cat: 'tiempo', scaleType: 'tolerance', title: 'Metrónomo interno', desc: 'Prueba el clac, escucha 4 pulsos tras el 3-2-1 y sigue el compás 4 veces más.' },
-      { id: 23, cat: 'tiempo', scaleType: 'tolerance', title: 'Tiempo de reacción puro', desc: 'Tras 3-2-1, espera el destello blanco tras una pausa aleatoria y haz clic antes del límite en ms.' },
+      { id: 23, cat: 'tiempo', scaleType: 'binary', levelDesc: (lv) => `Límite ${Math.round(230 + Math.max(3, 15 - (lv - 1) * 1.35) * 14)} ms`, title: 'Tiempo de reacción puro', desc: 'Tras 3-2-1, espera el destello blanco tras una pausa aleatoria y haz clic antes del límite en ms.' },
       { id: 24, cat: 'tiempo', scaleType: 'tolerance', title: 'Intercepción', desc: 'Tras 3-2-1, la esfera cruza detrás de un muro opaco; pulsa justo cuando salga.' },
 
       { id: 25, cat: 'logica', scaleType: 'quantity', levelDesc: (lv) => `${Math.min(11, 4 + lv)} nodos`, title: 'Secuencia de puntos (Chimp Test)', desc: 'Tras una cuenta rápida, memoriza los números durante 3 segundos antes de que se oculten.' },
@@ -1611,8 +1611,8 @@
 
       { id: 27, cat: 'fisica', scaleType: 'quantity', levelDesc: (lv) => `${3 + Math.floor((lv - 1) / 2)}–${5 + Math.floor(lv / 2)} choques`, title: 'Láser y espejos a 45°', desc: 'Tras 3-2-1, memoriza los espejos durante 1.2s y marca la casilla exterior de salida.' },
       { id: 28, cat: 'fisica', scaleType: 'tolerance', title: 'Tiro parabólico', desc: 'Tras 3-2-1, observa el inicio del lanzamiento y marca en el suelo dónde caerá.' },
-      { id: 29, cat: 'fisica', scaleType: 'quantity', levelDesc: (lv) => `${Math.min(3, 1 + Math.floor((lv - 1) / 3))} rebote(s)`, title: 'Rebote de billar', desc: 'Marca en qué punto del borde impactará la bola tras rebotar.' },
-      { id: 30, cat: 'fisica', scaleType: 'tolerance', title: 'Órbita y gravedad', desc: 'Marca en qué punto del borde o superficie planetaria terminará la sonda desviada.' },
+      { id: 29, cat: 'fisica', scaleType: 'quantity', levelDesc: (lv) => `${Math.max(1, Math.min(6, 7 - Math.ceil(lv * 0.55)))} hoyo(s)`, title: 'Rebote de billar', desc: 'Apunta y ajusta la fuerza para embocar la bola objetivo.' },
+      { id: 30, cat: 'fisica', scaleType: 'quantity', levelDesc: (lv) => `Esferas Ø ${Math.max(7, 17 - lv) * 2} px`, title: 'Órbita y gravedad', desc: 'Apunta el ángulo compensando la gravedad para golpear la bola objetivo.' },
       { id: 31, cat: 'fisica', scaleType: 'quantity', levelDesc: (lv) => `Esferas Ø ${Math.max(12, 30 - lv * 2)} px`, title: 'Péndulo de corte', desc: 'Corta la cuerda del péndulo oscilante en el instante justo para impactar la esfera objetivo.' }
     ];
 
@@ -1768,7 +1768,9 @@
         const checked = appState.activePool.has(g.id);
         const rec = appState.records.games[g.id] || 0;
         const num = String(g.id).padStart(2, '0');
-        const scaleTag = g.scaleType === 'quantity' ? 'Nivel / Cantidad' : 'Tolerancia %';
+        const scaleTag = g.scaleType === 'quantity'
+          ? 'Nivel / Cantidad'
+          : (g.scaleType === 'binary' ? 'Acierto / Fallo' : 'Tolerancia %');
 
         return `
           <div class="crystal-panel crystal-card-btn" data-open-game="${g.id}"
@@ -1832,6 +1834,8 @@
       audio.playClick(480, 0.06);
       const gameObj = modeCode === 0 ? null : GAMES_CATALOG.find(g => g.id === modeCode);
       const isQuantityGame = gameObj && gameObj.scaleType === 'quantity';
+      const isBinaryGame = gameObj && gameObj.scaleType === 'binary';
+      const usesLevelScale = isQuantityGame || isBinaryGame;
 
       appState.pendingSetup.modeCode = modeCode;
       appState.pendingSetup.isInfinite = preset ? preset.isInfinite : false;
@@ -1840,7 +1844,7 @@
         ? 1
         : Math.min(10, Math.max(1, preset.paramVal));
 
-      if (isQuantityGame) {
+      if (usesLevelScale) {
         appState.pendingSetup.levelVal = preset ? Math.min(10, Math.max(1, preset.paramVal)) : 3;
       } else {
         appState.pendingSetup.tolerancePct = preset ? Math.min(25, Math.max(3, preset.paramVal)) : 10;
@@ -1857,11 +1861,13 @@
       } else {
         document.getElementById('setup-badge-num').textContent = `#${String(gameObj.id).padStart(2, '0')}`;
         document.getElementById('setup-badge-cat').textContent = CATEGORY_LABELS[gameObj.cat];
-        document.getElementById('setup-badge-scale').textContent = isQuantityGame ? 'Escala por Cantidad / Nivel' : 'Escala por Tolerancia %';
+        document.getElementById('setup-badge-scale').textContent = isQuantityGame
+          ? 'Escala por Cantidad / Nivel'
+          : (isBinaryGame ? 'Acierto / Fallo' : 'Escala por Tolerancia %');
         document.getElementById('setup-title').textContent = gameObj.title;
         document.getElementById('setup-desc').textContent = gameObj.desc;
         document.getElementById('setup-survival-record').textContent = `${appState.records.games[gameObj.id] || 0} victorias`;
-        document.getElementById('setup-survival-scale-desc').textContent = isQuantityGame
+        document.getElementById('setup-survival-scale-desc').textContent = usesLevelScale
           ? `Nivel 1 (${gameObj.levelDesc(1)}) → Nivel 10 (${gameObj.levelDesc(10)})`
           : '±15% inicial → baja hasta ±3%';
       }
@@ -1874,7 +1880,7 @@
     function updateSetupModalUI() {
       const { modeCode, isInfinite, tolerancePct, levelVal, survivalStartLevel } = appState.pendingSetup;
       const gameObj = modeCode === 0 ? null : GAMES_CATALOG.find(g => g.id === modeCode);
-      const isQuantityGame = gameObj && gameObj.scaleType === 'quantity';
+      const isQuantityGame = gameObj && (gameObj.scaleType === 'quantity' || gameObj.scaleType === 'binary');
 
       const optSurv = document.getElementById('setup-opt-survival');
       const optInf = document.getElementById('setup-opt-infinite');
@@ -1991,7 +1997,7 @@
       }
 
       const gObj = decoded.modeCode === 0 ? null : GAMES_CATALOG.find(g => g.id === decoded.modeCode);
-      const isQty = gObj && gObj.scaleType === 'quantity';
+      const isQty = gObj && (gObj.scaleType === 'quantity' || gObj.scaleType === 'binary');
       const mLabel = decoded.modeCode === 0 ? 'Aleatorio' : `#${String(decoded.modeCode).padStart(2, '0')}`;
       const paramStr = decoded.isInfinite
         ? (isQty ? `Infinito Niv.${decoded.paramVal}` : `Infinito ±${decoded.paramVal}%`)
@@ -2033,6 +2039,7 @@
         initialTolerancePct: tolerancePct,
         initialLevelVal: levelVal,
         streak: 0,
+        gameWins: {},
         tolerancePct: isInfinite ? tolerancePct : survStart.tolerancePct,
         levelVal: isInfinite ? levelVal : survStart.levelVal,
         currentGameId: modeCode === 0 ? pickNextRandomGame(new SeededRNG(baseSeed), 0) : modeCode,
@@ -2065,6 +2072,22 @@
       return pool[(idx + roundIdx) % pool.length];
     }
 
+    function getGameDifficultyState(session, gameId) {
+      if (session.isInfinite) {
+        return {
+          tolerancePct: session.initialTolerancePct,
+          levelVal: session.initialLevelVal
+        };
+      }
+      const winsInThisGame = session.gameWins[gameId] || 0;
+      const effectiveLv = Math.min(10, session.survivalStartLevel + Math.floor(winsInThisGame * 0.85));
+      const baseParams = getSurvivalParamsForLevel(effectiveLv);
+      return {
+        tolerancePct: Math.max(3, baseParams.tolerancePct - Math.floor(winsInThisGame * 0.35)),
+        levelVal: baseParams.levelVal
+      };
+    }
+
     function launchRound() {
       if (typeof appState.cleanupCurrentRound === 'function') {
         appState.cleanupCurrentRound();
@@ -2079,8 +2102,12 @@
       }
 
       const g = GAMES_CATALOG.find(item => item.id === s.currentGameId) || GAMES_CATALOG[0];
+      const diff = getGameDifficultyState(s, g.id);
+      s.tolerancePct = diff.tolerancePct;
+      s.levelVal = diff.levelVal;
+
       const numStr = String(g.id).padStart(2, '0');
-      const isQty = g.scaleType === 'quantity';
+      const isQty = g.scaleType === 'quantity' || g.scaleType === 'binary';
       const activeParam = s.isInfinite ? (isQty ? s.levelVal : s.tolerancePct) : s.survivalStartLevel;
 
       document.getElementById('hud-mode-pill').textContent =
@@ -2127,9 +2154,9 @@
       if (stageControlsEl) stageControlsEl.innerHTML = '';
 
       const g = GAMES_CATALOG.find(item => item.id === s.currentGameId) || GAMES_CATALOG[0];
-      const isQty = g.scaleType === 'quantity';
-      const BINARY_OUTCOME_GAMES = new Set([12, 13, 16, 17, 18, 20, 23, 25, 26, 27, 31]);
-      const isBinaryGame = BINARY_OUTCOME_GAMES.has(g.id);
+      const isQty = g.scaleType === 'quantity' || g.scaleType === 'binary';
+      const BINARY_OUTCOME_GAMES = new Set([12, 13, 16, 17, 18, 20, 23, 25, 26, 27, 29, 30, 31]);
+      const isBinaryGame = BINARY_OUTCOME_GAMES.has(g.id) || g.scaleType === 'binary';
       const safeRaw = Number.isFinite(rawErrorPct) ? rawErrorPct : 0;
       const errorPct = Math.max(0, Number(safeRaw.toFixed(2)));
       const won = customPassed !== null ? Boolean(customPassed) : (errorPct <= s.tolerancePct);
@@ -2194,16 +2221,13 @@
         }
 
         if (!s.isInfinite) {
+          s.gameWins[g.id] = (s.gameWins[g.id] || 0) + 1;
           if (s.modeCode === 0) {
             appState.records.arcade = Math.max(appState.records.arcade, s.streak);
           } else {
             const prev = appState.records.games[s.modeCode] || 0;
             appState.records.games[s.modeCode] = Math.max(prev, s.streak);
           }
-          const nextLv = Math.min(10, s.survivalStartLevel + Math.floor(s.streak * 0.85));
-          const nextParams = getSurvivalParamsForLevel(nextLv);
-          s.tolerancePct = Math.max(3, nextParams.tolerancePct - Math.floor(s.streak * 0.35));
-          s.levelVal = nextParams.levelVal;
         }
 
         updateRecordProgressBar();
@@ -2329,6 +2353,7 @@
         initialTolerancePct: s.initialTolerancePct,
         initialLevelVal: s.initialLevelVal,
         streak: 0,
+        gameWins: {},
         tolerancePct: s.isInfinite ? s.initialTolerancePct : survStart.tolerancePct,
         levelVal: s.isInfinite ? s.initialLevelVal : survStart.levelVal,
         currentGameId: s.modeCode === 0 ? pickNextRandomGame(new SeededRNG(newSeed), 0) : s.modeCode,
@@ -2357,7 +2382,7 @@
       const s = appState.session;
       if (!s) return;
       const g = GAMES_CATALOG.find(item => item.id === s.currentGameId) || GAMES_CATALOG[0];
-      const isQty = g.scaleType === 'quantity';
+      const isQty = g.scaleType === 'quantity' || g.scaleType === 'binary';
       const paramVal = s.isInfinite ? (isQty ? s.levelVal : s.tolerancePct) : (s.survivalStartLevel || 1);
 
       const seedStr = encodeSeed(s.baseSeed, s.modeCode, s.isInfinite, paramVal, s.streak);
@@ -4712,7 +4737,7 @@
       },
 
       /* #18 ¿QUÉ ÁREA ES MAYOR? */
-      18: ({ stage, controls, rng, tolerancePct, setInstruction, submitResult }) => {
+      18: ({ stage, controls, rng, levelVal, setInstruction, submitResult }) => {
         setInstruction('Compara ambos polígonos regulares y elige cuál tiene mayor superficie real.');
         const cv = createResponsiveCanvas(stage, 0.5, 230, 310);
 
@@ -4722,7 +4747,8 @@
         if (sidesB === sidesA) sidesB = shapeOptions[(shapeOptions.indexOf(sidesA) + 1) % shapeOptions.length];
 
         const baseArea = 6400;
-        const diffFactor = 1 + Math.max(0.055, tolerancePct * 0.011);
+        const effTol = Math.max(3, 15 - (levelVal - 1) * 1.35);
+        const diffFactor = 1 + Math.max(0.055, effTol * 0.011);
         const leftLarger = rng.next() > 0.5;
         const areaA = leftLarger ? baseArea * diffFactor : baseArea;
         const areaB = leftLarger ? baseArea : baseArea * diffFactor;
@@ -5088,8 +5114,9 @@
       },
 
       /* #23 TIEMPO DE REACCIÓN PURO */
-      23: ({ stage, controls, rng, tolerancePct, setInstruction, submitResult }) => {
-        const maxMs = Math.round(230 + tolerancePct * 14);
+      23: ({ stage, controls, rng, levelVal, setInstruction, submitResult }) => {
+        const effTol = Math.max(3, 15 - (levelVal - 1) * 1.35);
+        const maxMs = Math.round(230 + effTol * 14);
         setInstruction(`Tras 3-2-1, espera el destello blanco tras una pausa aleatoria y haz clic antes de ${maxMs} ms.`);
         let timer = null;
 
@@ -5128,7 +5155,7 @@
             if (!flashTime) { submitResult(100, 'Te adelantaste antes del destello blanco.', false); return; }
             const rx = Math.round(performance.now() - flashTime);
             const rect = pad.getBoundingClientRect();
-            const errPct = rx <= maxMs ? 0 : ((rx - maxMs) / maxMs) * 100 + tolerancePct;
+            const errPct = rx <= maxMs ? 0 : ((rx - maxMs) / maxMs) * 100 + effTol;
             submitResult(errPct, `Reacción: ${rx} ms (máximo permitido: ${maxMs} ms).`, rx <= maxMs, { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.5 });
           });
         }
@@ -5964,308 +5991,997 @@
         };
       },
 
-      /* #29 REBOTE DE BILLAR */
+      /* #29 BILLAR: SIMULACIÓN EN TIEMPO REAL + HITBOXES DE BOLAS, BANDAS Y HOYOS */
       29: ({ stage, controls, rng, levelVal, setInstruction, submitResult }) => {
-        const targetBounces = Math.min(3, 1 + Math.floor((levelVal - 1) / 3));
-        setInstruction(`Calcula ${targetBounces} rebote(s), selecciona el punto en el borde y pulsa Confirmar respuesta.`);
+        const availableHoleCount = Math.max(1, Math.min(6, 7 - Math.ceil(levelVal * 0.55)));
+        const pocketSpecs = [
+          { name: 'Superior Izquierdo', x: 26, y: 26 },
+          { name: 'Superior Centro', x: 0.5, y: 24, relX: true },
+          { name: 'Superior Derecho', x: -26, y: 26, fromRight: true },
+          { name: 'Inferior Izquierdo', x: 26, y: -26, fromBottom: true },
+          { name: 'Inferior Centro', x: 0.5, y: -24, relX: true, fromBottom: true },
+          { name: 'Inferior Derecho', x: -26, y: -26, fromRight: true, fromBottom: true }
+        ];
+        const pocketR = 16;
+        const ballR = 9;
+
         const cv = createResponsiveCanvas(stage, 0.62, 260, 360);
         const { width, height } = cv.getSize();
         const pad = 22, left = pad, right = width - pad, top = pad, bottom = height - pad;
 
-        const x0 = rng.range(left + 40, right - 40), y0 = rng.range(top + 40, bottom - 40);
-        const ang = rng.range(0.35, 1.15) + rng.int(0, 3) * (Math.PI / 2);
-        let vx = Math.cos(ang), vy = Math.sin(ang);
+        const allPockets = pocketSpecs.map(pSpec => ({
+          name: pSpec.name,
+          x: pSpec.relX ? width * pSpec.x : (pSpec.fromRight ? width + pSpec.x : pSpec.x),
+          y: pSpec.fromBottom ? height + pSpec.y : pSpec.y
+        }));
 
-        const waypoints = [{ x: x0, y: y0 }];
-        let cx = x0, cy = y0, cvx = vx, cvy = vy;
-        for (let b = 0; b <= targetBounces; b++) {
-          const tx = cvx > 0 ? (right - cx) / cvx : (left - cx) / cvx;
-          const ty = cvy > 0 ? (bottom - cy) / cvy : (top - cy) / cvy;
-          const t = Math.min(tx, ty);
-          cx += cvx * t; cy += cvy * t;
-          waypoints.push({ x: cx, y: cy });
-          if (tx < ty) cvx = -cvx; else cvy = -cvy;
-        }
-        const finalImpact = waypoints[waypoints.length - 1];
+        const shuffledIdx = rng.shuffle([0, 1, 2, 3, 4, 5]);
+        const activeHoleSet = new Set(shuffledIdx.slice(0, availableHoleCount));
+        const activePockets = allPockets.filter((_, idx) => activeHoleSet.has(idx));
 
-        const cumDist = [0];
-        for (let i = 1; i < waypoints.length; i++) {
-          const segLen = Math.hypot(waypoints[i].x - waypoints[i - 1].x, waypoints[i].y - waypoints[i - 1].y);
-          cumDist.push(cumDist[i - 1] + segLen);
-        }
-        const totalPathLen = cumDist[cumDist.length - 1];
-
-        let hoverRawPt = null;
-        let hoverSnapPt = null;
-        let selectedSnapPt = null;
-        let isTouching = false;
-        let lastRawPos = null;
-        let locked = false;
-        let animDist = 0;
-        let rafAnim = null;
-
-        function snapToBorder(pt) {
-          const dLeft = Math.abs(pt.x - left);
-          const dRight = Math.abs(pt.x - right);
-          const dTop = Math.abs(pt.y - top);
-          const dBottom = Math.abs(pt.y - bottom);
-          const minD = Math.min(dLeft, dRight, dTop, dBottom);
-          const clampedX = Math.max(left, Math.min(right, pt.x));
-          const clampedY = Math.max(top, Math.min(bottom, pt.y));
-          if (minD === dLeft) return { x: left, y: clampedY };
-          if (minD === dRight) return { x: right, y: clampedY };
-          if (minD === dTop) return { x: clampedX, y: top };
-          return { x: clampedX, y: bottom };
+        function isValidBallPos(pt, others = [], minHoleDist = pocketR + ballR * 2.2) {
+          for (const hole of activePockets) {
+            if (Math.hypot(pt.x - hole.x, pt.y - hole.y) < minHoleDist) return false;
+          }
+          for (const other of others) {
+            if (Math.hypot(pt.x - other.x, pt.y - other.y) < ballR * 4.5) return false;
+          }
+          return true;
         }
 
-        function getPointAtDistance(dist) {
-          const d = Math.max(0, Math.min(totalPathLen, dist));
-          const pts = [];
-          let bounceCount = 0;
-          for (let i = 0; i < waypoints.length; i++) {
-            if (cumDist[i] <= d) {
-              pts.push(waypoints[i]);
-              if (i > 0 && i < waypoints.length - 1) bounceCount++;
-            } else {
-              const prev = waypoints[i - 1];
-              const curr = waypoints[i];
-              const segLen = cumDist[i] - cumDist[i - 1] || 1;
-              const t = (d - cumDist[i - 1]) / segLen;
-              pts.push({ x: prev.x + (curr.x - prev.x) * t, y: prev.y + (curr.y - prev.y) * t });
-              break;
+        let objStart = {
+          x: rng.range(left + 75, right - 75),
+          y: rng.range(top + 65, bottom - 65)
+        };
+        for (let attempt = 0; attempt < 60; attempt++) {
+          const candidate = {
+            x: rng.range(left + 70, right - 70),
+            y: rng.range(top + 60, bottom - 60)
+          };
+          if (isValidBallPos(candidate)) {
+            objStart = candidate;
+            break;
+          }
+        }
+
+        let cueStart = {
+          x: rng.range(left + 45, right - 45),
+          y: rng.range(top + 45, bottom - 45)
+        };
+        for (let attempt = 0; attempt < 60; attempt++) {
+          const candidate = {
+            x: rng.range(left + 45, right - 45),
+            y: rng.range(top + 45, bottom - 45)
+          };
+          if (isValidBallPos(candidate, [objStart])) {
+            cueStart = candidate;
+            break;
+          }
+        }
+
+        // Fases: 'menu', 'calibrate', 'aim', 'animating', 'ended'
+        let phase = 'menu';
+        let powerPct = Math.round(rng.range(25, 90));
+        let aimAngle = rng.range(0, Math.PI * 2);
+        let aiming = false;
+        let strikePullBack = null;
+        let isStriking = false;
+
+        // Estado físico en tiempo real
+        let cueBall = { x: cueStart.x, y: cueStart.y, vx: 0, vy: 0, pocketed: false };
+        let objBall = { x: objStart.x, y: objStart.y, vx: 0, vy: 0, pocketed: false, pocketedHole: null };
+        let hitObj = false;
+        let cueTrail = [];
+        let objTrail = [];
+        let rafId = null;
+        let lastFrameT = performance.now();
+        let elapsedShotSec = 0;
+
+        function getShotSpeed(pct) {
+          return 2.6 + (pct / 100) * 14.2;
+        }
+
+        function getRestingPullBack(pct) {
+          return 10 + (pct / 100) * 34;
+        }
+
+        function getHoleNamesText() {
+          if (activePockets.length === 1) return `el hoyo ${activePockets[0].name}`;
+          if (activePockets.length <= 3) return `los ${activePockets.length} hoyos activos (${activePockets.map(p => p.name).join(', ')})`;
+          return `${activePockets.length} hoyos disponibles`;
+        }
+
+        setInstruction(`Elige CALIBRAR para probar fuerza o MOSTRAR SIGUIENTE TIRO (${getHoleNamesText()}).`);
+
+        function stopLoop() {
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        }
+
+        function computeAimProjection(origin, angleRad, targetBall, holesToCheck) {
+          const dx = Math.cos(angleRad);
+          const dy = Math.sin(angleRad);
+          const minX = left + ballR;
+          const maxX = right - ballR;
+          const minY = top + ballR;
+          const maxY = bottom - ballR;
+
+          let tWall = Infinity;
+          let wallNormal = { x: 0, y: 0 };
+
+          if (dx > 1e-6) {
+            const tx = (maxX - origin.x) / dx;
+            if (tx >= 0 && tx < tWall) {
+              tWall = tx;
+              wallNormal = { x: -1, y: 0 };
+            }
+          } else if (dx < -1e-6) {
+            const tx = (minX - origin.x) / dx;
+            if (tx >= 0 && tx < tWall) {
+              tWall = tx;
+              wallNormal = { x: 1, y: 0 };
             }
           }
-          return { pts, head: pts[pts.length - 1], bounceCount };
+
+          if (dy > 1e-6) {
+            const ty = (maxY - origin.y) / dy;
+            if (ty >= 0 && ty < tWall) {
+              tWall = ty;
+              wallNormal = { x: 0, y: -1 };
+            }
+          } else if (dy < -1e-6) {
+            const ty = (minY - origin.y) / dy;
+            if (ty >= 0 && ty < tWall) {
+              tWall = ty;
+              wallNormal = { x: 0, y: 1 };
+            }
+          }
+
+          let tBall = Infinity;
+          if (targetBall && !targetBall.pocketed) {
+            const ox = origin.x - targetBall.x;
+            const oy = origin.y - targetBall.y;
+            const combinedR = ballR * 2;
+            const b = ox * dx + oy * dy;
+            const c = ox * ox + oy * oy - combinedR * combinedR;
+            const disc = b * b - c;
+            if (disc >= 0 && b < 0) {
+              const tHit = -b - Math.sqrt(disc);
+              if (tHit >= 0) tBall = tHit;
+            }
+          }
+
+          let tPocket = Infinity;
+          let hitHole = null;
+          if (holesToCheck && holesToCheck.length > 0) {
+            const captureR = pocketR * 0.88;
+            for (const hole of holesToCheck) {
+              const ox = origin.x - hole.x;
+              const oy = origin.y - hole.y;
+              const b = ox * dx + oy * dy;
+              const c = ox * ox + oy * oy - captureR * captureR;
+              const disc = b * b - c;
+              if (disc >= 0 && b < 0) {
+                const tHit = -b - Math.sqrt(disc);
+                if (tHit >= 0 && tHit < tPocket) {
+                  tPocket = tHit;
+                  hitHole = hole;
+                }
+              }
+            }
+          }
+
+          if (tBall <= tWall && tBall <= tPocket && tBall < Infinity) {
+            const ghostCenter = {
+              x: origin.x + dx * tBall,
+              y: origin.y + dy * tBall
+            };
+            const impAngle = Math.atan2(targetBall.y - ghostCenter.y, targetBall.x - ghostCenter.x);
+            return {
+              type: 'ball',
+              point: ghostCenter,
+              impactDir: { x: Math.cos(impAngle), y: Math.sin(impAngle) }
+            };
+          }
+
+          if (tPocket <= tWall && tPocket < Infinity) {
+            return {
+              type: 'pocket',
+              point: {
+                x: origin.x + dx * tPocket,
+                y: origin.y + dy * tPocket
+              },
+              hole: hitHole
+            };
+          }
+
+          const wallPoint = {
+            x: origin.x + dx * tWall,
+            y: origin.y + dy * tWall
+          };
+          const dot = dx * wallNormal.x + dy * wallNormal.y;
+          return {
+            type: 'wall',
+            point: wallPoint,
+            reflectDir: {
+              x: dx - 2 * dot * wallNormal.x,
+              y: dy - 2 * dot * wallNormal.y
+            }
+          };
         }
 
-        function render(animating = false) {
+        function isNearActivePocketMouth(x, y, holesToCheck) {
+          if (!holesToCheck || holesToCheck.length === 0) return false;
+          const mouthR = pocketR * 0.92;
+          for (const hole of holesToCheck) {
+            if (Math.hypot(x - hole.x, y - hole.y) <= mouthR) return true;
+          }
+          return false;
+        }
+
+        function collideBallWithRails(ball, holesToCheck) {
+          if (ball.pocketed) return;
+          if (isNearActivePocketMouth(ball.x, ball.y, holesToCheck)) return;
+
+          if (ball.x - ballR <= left) {
+            ball.x = left + ballR;
+            ball.vx = Math.abs(ball.vx) * 0.94;
+          } else if (ball.x + ballR >= right) {
+            ball.x = right - ballR;
+            ball.vx = -Math.abs(ball.vx) * 0.94;
+          }
+          if (ball.y - ballR <= top) {
+            ball.y = top + ballR;
+            ball.vy = Math.abs(ball.vy) * 0.94;
+          } else if (ball.y + ballR >= bottom) {
+            ball.y = bottom - ballR;
+            ball.vy = -Math.abs(ball.vy) * 0.94;
+          }
+        }
+
+        function checkPocketCapture(ball, holesToCheck) {
+          if (ball.pocketed || !holesToCheck) return null;
+          const captureR = pocketR * 0.88;
+          for (const hole of holesToCheck) {
+            if (Math.hypot(ball.x - hole.x, ball.y - hole.y) <= captureR) {
+              ball.pocketed = true;
+              ball.vx = 0;
+              ball.vy = 0;
+              return hole;
+            }
+          }
+          return null;
+        }
+
+        function resolveBallCollision(b1, b2) {
+          const dx = b2.x - b1.x;
+          const dy = b2.y - b1.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = ballR * 2;
+          if (dist >= minDist) return false;
+
+          const nx = dist > 1e-5 ? dx / dist : Math.cos(aimAngle);
+          const ny = dist > 1e-5 ? dy / dist : Math.sin(aimAngle);
+          const overlap = minDist - dist;
+
+          b1.x -= nx * overlap * 0.5;
+          b1.y -= ny * overlap * 0.5;
+          b2.x += nx * overlap * 0.5;
+          b2.y += ny * overlap * 0.5;
+
+          const rvx = b2.vx - b1.vx;
+          const rvy = b2.vy - b1.vy;
+          const velAlongNormal = rvx * nx + rvy * ny;
+          if (velAlongNormal > 0) return true;
+
+          const restitution = 0.96;
+          const j = (-(1 + restitution) * velAlongNormal) / 2;
+          const impulseX = j * nx;
+          const impulseY = j * ny;
+
+          b1.vx -= impulseX;
+          b1.vy -= impulseY;
+          b2.vx += impulseX;
+          b2.vy += impulseY;
+          return true;
+        }
+
+        function stepRealTimePhysics(dt) {
+          const subSteps = 5;
+          const subDt = dt / subSteps;
+          const stepScale = subDt * 60;
+          const damping = Math.pow(0.992, stepScale);
+
+          if (phase === 'calibrate') {
+            for (let s = 0; s < subSteps; s++) {
+              cueBall.x += cueBall.vx * stepScale;
+              cueBall.y += cueBall.vy * stepScale;
+              cueBall.vx *= damping;
+              cueBall.vy *= damping;
+              collideBallWithRails(cueBall, []);
+
+              objBall.x += objBall.vx * stepScale;
+              objBall.y += objBall.vy * stepScale;
+              objBall.vx *= damping;
+              objBall.vy *= damping;
+              collideBallWithRails(objBall, []);
+
+              if (resolveBallCollision(cueBall, objBall) && !hitObj) {
+                hitObj = true;
+                audio.playClick(490, 0.05);
+              }
+            }
+            if (Math.hypot(cueBall.vx, cueBall.vy) < 1.6) {
+              cueBall.vx = 0;
+              cueBall.vy = 0;
+            }
+            if (Math.hypot(objBall.vx, objBall.vy) < 1.6) {
+              objBall.vx = 0;
+              objBall.vy = 0;
+            }
+            return;
+          }
+
+          if (phase !== 'animating') return;
+
+          elapsedShotSec += dt;
+
+          for (let s = 0; s < subSteps; s++) {
+            if (!cueBall.pocketed) {
+              cueBall.x += cueBall.vx * stepScale;
+              cueBall.y += cueBall.vy * stepScale;
+              cueBall.vx *= damping;
+              cueBall.vy *= damping;
+              collideBallWithRails(cueBall, activePockets);
+              if (checkPocketCapture(cueBall, activePockets)) {
+                audio.playClick(340, 0.06);
+              }
+            }
+
+            if (!objBall.pocketed) {
+              objBall.x += objBall.vx * stepScale;
+              objBall.y += objBall.vy * stepScale;
+              objBall.vx *= damping;
+              objBall.vy *= damping;
+              collideBallWithRails(objBall, activePockets);
+              const caughtHole = checkPocketCapture(objBall, activePockets);
+              if (caughtHole) {
+                objBall.pocketedHole = caughtHole;
+                audio.playClick(580, 0.08);
+              }
+            }
+
+            if (!cueBall.pocketed && !objBall.pocketed) {
+              const collided = resolveBallCollision(cueBall, objBall);
+              if (collided && !hitObj) {
+                hitObj = true;
+                if (objTrail.length === 0) objTrail.push({ x: objBall.x, y: objBall.y });
+                audio.playClick(490, 0.05);
+              }
+            }
+          }
+
+          const maxTrailSamples = 14;
+          const minSampleDist = ballR * 0.65;
+
+          if (!cueBall.pocketed) {
+            const lastCue = cueTrail[cueTrail.length - 1];
+            if (!lastCue || Math.hypot(cueBall.x - lastCue.x, cueBall.y - lastCue.y) >= minSampleDist) {
+              cueTrail.push({ x: cueBall.x, y: cueBall.y });
+              if (cueTrail.length > maxTrailSamples) cueTrail.shift();
+            }
+          }
+          if (!objBall.pocketed && hitObj) {
+            const lastObj = objTrail[objTrail.length - 1];
+            if (!lastObj || Math.hypot(objBall.x - lastObj.x, objBall.y - lastObj.y) >= minSampleDist) {
+              objTrail.push({ x: objBall.x, y: objBall.y });
+              if (objTrail.length > maxTrailSamples) objTrail.shift();
+            }
+          }
+
+          if (!cueBall.pocketed && Math.hypot(cueBall.vx, cueBall.vy) < 1.6) {
+            cueBall.vx = 0;
+            cueBall.vy = 0;
+          }
+          if (!objBall.pocketed && Math.hypot(objBall.vx, objBall.vy) < 1.6) {
+            objBall.vx = 0;
+            objBall.vy = 0;
+          }
+
+          const cueStopped = cueBall.vx === 0 && cueBall.vy === 0;
+          const objStopped = objBall.pocketed || (objBall.vx === 0 && objBall.vy === 0);
+          const cueInPocket = Boolean(cueBall.pocketed);
+
+          if (cueInPocket || (cueStopped && objStopped) || elapsedShotSec >= 12.0) {
+            phase = 'ended';
+            stopLoop();
+            render();
+            audio.vibrate(25);
+            const rect = cv.canvas.getBoundingClientRect();
+            const diag = Math.hypot(right - left, bottom - top);
+            let minHoleDist = Infinity;
+            let closestHole = activePockets[0];
+            for (const hole of activePockets) {
+              const d = Math.hypot(objBall.x - hole.x, objBall.y - hole.y);
+              if (d < minHoleDist) {
+                minHoleDist = d;
+                closestHole = hole;
+              }
+            }
+            const won = Boolean(objBall.pocketed) && !cueInPocket;
+            const errPct = won ? 0 : (minHoleDist / diag) * 100;
+            const targetHole = objBall.pocketedHole || closestHole;
+            const detailMsg = cueInPocket
+              ? 'La bola blanca cayó en un hoyo.'
+              : (objBall.pocketed
+                ? `¡Bola negra embocada en el hoyo ${targetHole.name}!`
+                : (!hitObj
+                  ? 'Ambas bolas frenaron sin que la blanca tocara la negra.'
+                  : `Ambas bolas frenaron; la negra quedó a ${Math.round(minHoleDist)} px del centro del hoyo ${targetHole.name}.`));
+            submitResult(errPct, detailMsg, won, { x: rect.left + targetHole.x, y: rect.top + targetHole.y });
+          }
+        }
+
+        function drawCueStick(ctx, bx, by, angleRad, pct, customPullBack = null) {
+          const pullBack = customPullBack !== null ? Math.max(0, customPullBack) : getRestingPullBack(pct);
+          const stickLen = 82;
+          const dirX = Math.cos(angleRad);
+          const dirY = Math.sin(angleRad);
+          const perpX = -dirY;
+          const perpY = dirX;
+
+          const tipX = bx - dirX * (ballR + pullBack);
+          const tipY = by - dirY * (ballR + pullBack);
+          const buttX = tipX - dirX * stickLen;
+          const buttY = tipY - dirY * stickLen;
+
+          const halfTipW = 1.4;
+          const halfButtW = 4.6;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(tipX + perpX * halfTipW, tipY + perpY * halfTipW);
+          ctx.lineTo(buttX + perpX * halfButtW, buttY + perpY * halfButtW);
+          ctx.lineTo(buttX - perpX * halfButtW, buttY - perpY * halfButtW);
+          ctx.lineTo(tipX - perpX * halfTipW, tipY - perpY * halfTipW);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawBall(ctx, x, y, isCue) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, ballR, 0, Math.PI * 2);
+          if (isCue) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.fillStyle = '#09090b';
+            ctx.beginPath();
+            ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(8, 8, 12, 0.96)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        function drawGhostImpactPreview(ctx, origin, projection) {
+          if (!projection || !projection.point) return;
+
+          ctx.save();
+          // Línea principal desde la bola blanca hasta el punto de impacto
+          ctx.beginPath();
+          ctx.moveTo(origin.x, origin.y);
+          ctx.lineTo(projection.point.x, projection.point.y);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+
+          // Bola fantasma (cómo impactará la bola blanca)
+          ctx.beginPath();
+          ctx.arc(projection.point.x, projection.point.y, ballR, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([3, 3]);
+          ctx.stroke();
+
+          // Rebote leve en banda (sin mostrar dirección de salida de la bola negra)
+          if (projection.type === 'wall' && projection.reflectDir) {
+            const refLen = 32;
+            ctx.beginPath();
+            ctx.moveTo(projection.point.x, projection.point.y);
+            ctx.lineTo(
+              projection.point.x + projection.reflectDir.x * refLen,
+              projection.point.y + projection.reflectDir.y * refLen
+            );
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([2, 3]);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        function drawTableBorderExcludingHoles(ctx, holesToCut) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+          ctx.lineWidth = 1.6;
+          const cutR = pocketR + 2;
+
+          drawHorizontalSegmentWithCuts(ctx, left, right, top, holesToCut, cutR);
+          drawHorizontalSegmentWithCuts(ctx, left, right, bottom, holesToCut, cutR);
+          drawVerticalSegmentWithCuts(ctx, top, bottom, left, holesToCut, cutR);
+          drawVerticalSegmentWithCuts(ctx, top, bottom, right, holesToCut, cutR);
+          ctx.restore();
+        }
+
+        function drawHorizontalSegmentWithCuts(ctx, xStart, xEnd, yLine, holesToCut, cutR) {
+          const intervals = [];
+          holesToCut.forEach(h => {
+            const dy = Math.abs(h.y - yLine);
+            if (dy < cutR) {
+              const dx = Math.sqrt(cutR * cutR - dy * dy);
+              intervals.push([Math.max(xStart, h.x - dx), Math.min(xEnd, h.x + dx)]);
+            }
+          });
+          intervals.sort((a, b) => a[0] - b[0]);
+          let curX = xStart;
+          intervals.forEach(([a, b]) => {
+            if (b <= curX) return;
+            if (a > curX) {
+              ctx.beginPath();
+              ctx.moveTo(curX, yLine);
+              ctx.lineTo(a, yLine);
+              ctx.stroke();
+            }
+            curX = Math.max(curX, b);
+          });
+          if (curX < xEnd) {
+            ctx.beginPath();
+            ctx.moveTo(curX, yLine);
+            ctx.lineTo(xEnd, yLine);
+            ctx.stroke();
+          }
+        }
+
+        function drawVerticalSegmentWithCuts(ctx, yStart, yEnd, xLine, holesToCut, cutR) {
+          const intervals = [];
+          holesToCut.forEach(h => {
+            const dx = Math.abs(h.x - xLine);
+            if (dx < cutR) {
+              const dy = Math.sqrt(cutR * cutR - dx * dx);
+              intervals.push([Math.max(yStart, h.y - dy), Math.min(yEnd, h.y + dy)]);
+            }
+          });
+          intervals.sort((a, b) => a[0] - b[0]);
+          let curY = yStart;
+          intervals.forEach(([a, b]) => {
+            if (b <= curY) return;
+            if (a > curY) {
+              ctx.beginPath();
+              ctx.moveTo(xLine, curY);
+              ctx.lineTo(xLine, a);
+              ctx.stroke();
+            }
+            curY = Math.max(curY, b);
+          });
+          if (curY < yEnd) {
+            ctx.beginPath();
+            ctx.moveTo(xLine, curY);
+            ctx.lineTo(xLine, yEnd);
+            ctx.stroke();
+          }
+        }
+
+        function render() {
           const { width: w, height: h } = cv.getSize();
           const ctx = cv.ctx;
           ctx.clearRect(0, 0, w, h);
-          ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.5;
-          ctx.strokeRect(left, top, right - left, bottom - top);
 
-          if (!animating) {
-            drawFineNode(ctx, x0, y0, 3.8, 1);
-          }
-          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + vx * 46, y0 + vy * 46);
-          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.4; ctx.stroke();
-
-          if (!locked && hoverRawPt && hoverSnapPt) {
-            drawCrosshair(ctx, hoverRawPt.x, hoverRawPt.y, 7);
-            ctx.beginPath(); ctx.moveTo(hoverRawPt.x, hoverRawPt.y); ctx.lineTo(hoverSnapPt.x, hoverSnapPt.y);
-            ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.1; ctx.stroke(); ctx.setLineDash([]);
-            drawFineNode(ctx, hoverSnapPt.x, hoverSnapPt.y, 3.5, 0.75);
+          if (phase === 'menu') {
+            drawTableBorderExcludingHoles(ctx, []);
+            ctx.fillStyle = 'rgba(255,255,255,0.72)';
+            ctx.font = '600 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Selecciona CALIBRAR o MOSTRAR SIGUIENTE TIRO', w / 2, h / 2);
+            return;
           }
 
-          if (selectedSnapPt) {
-            drawFineNode(ctx, selectedSnapPt.x, selectedSnapPt.y, 4.8, 1);
-            ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.3;
-            ctx.beginPath(); ctx.arc(selectedSnapPt.x, selectedSnapPt.y, 9, 0, Math.PI * 2); ctx.stroke();
+          if (phase === 'calibrate') {
+            drawTableBorderExcludingHoles(ctx, []);
+            drawBall(ctx, objBall.x, objBall.y, false);
+            drawBall(ctx, cueBall.x, cueBall.y, true);
+            const bothStopped = cueBall.vx === 0 && cueBall.vy === 0 && objBall.vx === 0 && objBall.vy === 0;
+            if (bothStopped) {
+              drawCueStick(ctx, cueBall.x, cueBall.y, aimAngle, powerPct, isStriking ? strikePullBack : null);
+              if (!isStriking) {
+                const proj = computeAimProjection(cueBall, aimAngle, objBall, []);
+                drawGhostImpactPreview(ctx, cueBall, proj);
+              }
+            }
+            return;
           }
 
-          if (animating) {
-            const { pts, head } = getPointAtDistance(animDist);
-            if (pts.length > 1) {
+          drawTableBorderExcludingHoles(ctx, activePockets);
+
+          allPockets.forEach((hole, idx) => {
+            if (!activeHoleSet.has(idx)) return;
+            ctx.beginPath();
+            ctx.arc(hole.x, hole.y, pocketR, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.16)';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 9px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('HOYO', hole.x, hole.y + (hole.y < h * 0.5 ? pocketR + 11 : -pocketR - 5));
+          });
+
+          if (phase === 'aim') {
+            const proj = computeAimProjection(cueBall, aimAngle, objBall, activePockets);
+            drawGhostImpactPreview(ctx, cueBall, proj);
+            drawBall(ctx, objBall.x, objBall.y, false);
+            drawBall(ctx, cueBall.x, cueBall.y, true);
+            drawCueStick(ctx, cueBall.x, cueBall.y, aimAngle, powerPct);
+          } else if (phase === 'animating' || phase === 'ended') {
+            if (cueTrail.length > 0) {
               ctx.save();
-              ctx.beginPath();
-              pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-              ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-              ctx.lineWidth = 1.65;
-              ctx.setLineDash([4, 4]);
-              ctx.stroke();
+              cueTrail.forEach((p, i) => {
+                const progress = (i + 1) / cueTrail.length;
+                const alpha = progress * 0.16;
+                const radius = ballR * (0.72 + progress * 0.25);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+                ctx.fill();
+              });
               ctx.restore();
             }
-            if (head) {
-              drawFineNode(ctx, head.x, head.y, 4.6, 1);
+            if (objTrail.length > 0) {
+              ctx.save();
+              objTrail.forEach((p, i) => {
+                const progress = (i + 1) / objTrail.length;
+                const alpha = progress * 0.24;
+                const radius = ballR * (0.72 + progress * 0.25);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(8, 8, 12, ${alpha.toFixed(3)})`;
+                ctx.fill();
+                ctx.strokeStyle = `rgba(255, 255, 255, ${(progress * 0.12).toFixed(3)})`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+              });
+              ctx.restore();
             }
-            if (animDist >= totalPathLen) {
-              ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-              ctx.lineWidth = 1.3;
-              ctx.beginPath();
-              ctx.arc(finalImpact.x, finalImpact.y, 11, 0, Math.PI * 2);
-              ctx.stroke();
+            if (isStriking && !cueBall.pocketed) {
+              drawCueStick(ctx, cueBall.x, cueBall.y, aimAngle, powerPct, strikePullBack);
+            }
+            if (!objBall.pocketed) {
+              drawBall(ctx, objBall.x, objBall.y, false);
+            }
+            if (!cueBall.pocketed) {
+              drawBall(ctx, cueBall.x, cueBall.y, true);
             }
           }
         }
-        cv.onRedraw(() => render(locked));
-        render(false);
+        cv.onRedraw(render);
+        render();
 
-        controls.innerHTML = `<button type="button" id="g29-ok" class="btn-mono-primary hidden" style="width: 100%; padding: 0.85rem; font-size: 0.88rem;">CONFIRMAR RESPUESTA</button>`;
-        const okBtn = controls.querySelector('#g29-ok');
-        const onRelease = () => {
-          if (!isTouching || locked) return;
-          isTouching = false;
-          if (hoverSnapPt) {
-            selectedSnapPt = { ...hoverSnapPt };
+        function realTimeLoop(now) {
+          const dt = Math.min(0.04, Math.max(0.001, (now - lastFrameT) / 1000));
+          lastFrameT = now;
+
+          if (isStriking) {
+            const pullDist = getRestingPullBack(powerPct);
+            strikePullBack = Math.max(0, strikePullBack - pullDist * dt * 11);
+            render();
+            if (strikePullBack === 0) {
+              isStriking = false;
+              const initSpeed = getShotSpeed(powerPct);
+              cueBall.vx = Math.cos(aimAngle) * initSpeed;
+              cueBall.vy = Math.sin(aimAngle) * initSpeed;
+            }
+          } else {
+            stepRealTimePhysics(dt);
+            render();
           }
-          hoverRawPt = null;
-          hoverSnapPt = null;
-          render(false);
-        };
 
+          const calibrateMoving = phase === 'calibrate' && (cueBall.vx !== 0 || cueBall.vy !== 0 || objBall.vx !== 0 || objBall.vy !== 0);
+          if (isStriking || phase === 'animating' || calibrateMoving) {
+            rafId = requestAnimationFrame(realTimeLoop);
+          } else {
+            rafId = null;
+          }
+        }
+
+        function startRealTimeLoop() {
+          stopLoop();
+          lastFrameT = performance.now();
+          rafId = requestAnimationFrame(realTimeLoop);
+        }
+
+        function renderMenuControls() {
+          controls.innerHTML = `
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem;">
+              <button type="button" id="g29-btn-cal" class="btn-mono-glass" style="padding: 0.9rem; font-size: 0.86rem;">CALIBRAR</button>
+              <button type="button" id="g29-btn-next" class="btn-mono-primary" style="padding: 0.9rem; font-size: 0.86rem;">MOSTRAR SIGUIENTE TIRO</button>
+            </div>
+          `;
+          controls.querySelector('#g29-btn-cal').addEventListener('click', () => {
+            stopLoop();
+            isStriking = false;
+            phase = 'calibrate';
+            cueBall = { x: cueStart.x, y: cueStart.y, vx: 0, vy: 0, pocketed: false };
+            objBall = { x: objStart.x, y: objStart.y, vx: 0, vy: 0, pocketed: false, pocketedHole: null };
+            hitObj = false;
+            setInstruction('Modo calibración: prueba fuerza, ángulo y cómo reacciona el impacto con la bola negra.');
+            render();
+            renderCalibrateControls();
+          });
+          controls.querySelector('#g29-btn-next').addEventListener('click', () => {
+            stopLoop();
+            isStriking = false;
+            phase = 'aim';
+            aimAngle = rng.range(0, Math.PI * 2);
+            powerPct = Math.round(rng.range(25, 90));
+            cueBall = { x: cueStart.x, y: cueStart.y, vx: 0, vy: 0, pocketed: false };
+            objBall = { x: objStart.x, y: objStart.y, vx: 0, vy: 0, pocketed: false, pocketedHole: null };
+            hitObj = false;
+            cueTrail = [];
+            objTrail = [];
+            setInstruction(`Apunta y ajusta la fuerza para meter la bola en ${getHoleNamesText()}.`);
+            render();
+            renderAimControls();
+          });
+        }
+
+        function renderCalibrateControls() {
+          const degInit = (((aimAngle * 180) / Math.PI + 360) % 360).toFixed(1);
+          controls.innerHTML = `
+            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+              <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.78rem;">
+                <span style="color: var(--text-secondary);">Ángulo: <strong id="g29-cal-ang" style="color: #fff;">${degInit}°</strong></span>
+                <span style="color: var(--text-secondary);">Fuerza: <strong id="g29-cal-pow" style="color: #fff;">${powerPct}%</strong></span>
+              </div>
+              <input type="range" id="g29-cal-sl-ang" class="mono-slider" min="0" max="360" step="0.5" value="${degInit}" />
+              <input type="range" id="g29-cal-sl-pow" class="mono-slider" min="10" max="100" step="1" value="${powerPct}" />
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
+                <button type="button" id="g29-cal-hit" class="btn-mono-glass" style="padding: 0.82rem; font-size: 0.84rem;">GOLPEAR PRUEBA</button>
+                <button type="button" id="g29-cal-go" class="btn-mono-primary" style="padding: 0.82rem; font-size: 0.84rem;">MOSTRAR SIGUIENTE TIRO</button>
+              </div>
+            </div>
+          `;
+
+          const aSl = controls.querySelector('#g29-cal-sl-ang');
+          const pSl = controls.querySelector('#g29-cal-sl-pow');
+          const aLbl = controls.querySelector('#g29-cal-ang');
+          const pLbl = controls.querySelector('#g29-cal-pow');
+
+          aSl.addEventListener('input', () => {
+            aimAngle = (parseFloat(aSl.value) * Math.PI) / 180;
+            aLbl.textContent = `${parseFloat(aSl.value).toFixed(1)}°`;
+            render();
+          });
+          pSl.addEventListener('input', () => {
+            powerPct = parseInt(pSl.value, 10);
+            pLbl.textContent = `${powerPct}%`;
+            render();
+          });
+
+          controls.querySelector('#g29-cal-hit').addEventListener('click', () => {
+            if (isStriking) return;
+            const stillMoving = cueBall.vx !== 0 || cueBall.vy !== 0 || objBall.vx !== 0 || objBall.vy !== 0;
+            if (stillMoving) return;
+
+            hitObj = false;
+            strikePullBack = getRestingPullBack(powerPct);
+            isStriking = true;
+            audio.playClick(420, 0.05);
+            startRealTimeLoop();
+          });
+
+          controls.querySelector('#g29-cal-go').addEventListener('click', () => {
+            stopLoop();
+            isStriking = false;
+            phase = 'aim';
+            cueBall = { x: cueStart.x, y: cueStart.y, vx: 0, vy: 0, pocketed: false };
+            objBall = { x: objStart.x, y: objStart.y, vx: 0, vy: 0, pocketed: false, pocketedHole: null };
+            hitObj = false;
+            cueTrail = [];
+            objTrail = [];
+            setInstruction(`Apunta y ajusta la fuerza para meter la bola en ${getHoleNamesText()}.`);
+            render();
+            renderAimControls();
+          });
+        }
+
+        function renderAimControls() {
+          const degInit = (((aimAngle * 180) / Math.PI + 360) % 360).toFixed(1);
+          controls.innerHTML = `
+            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+              <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.78rem;">
+                <span style="color: var(--text-secondary);">Ángulo: <strong id="g29-ang-lbl" style="color: #fff;">${degInit}°</strong></span>
+                <span style="color: var(--text-secondary);">Fuerza: <strong id="g29-aim-pow-lbl" style="color: #fff;">${powerPct}%</strong></span>
+              </div>
+              <input type="range" id="g29-sl" class="mono-slider" min="0" max="360" step="0.5" value="${degInit}" />
+              <input type="range" id="g29-aim-pow-sl" class="mono-slider" min="10" max="100" step="1" value="${powerPct}" />
+              <button type="button" id="g29-ok" class="btn-mono-primary" style="width: 100%; padding: 0.85rem; font-size: 0.88rem;">TIRAR</button>
+            </div>
+          `;
+          const sl = controls.querySelector('#g29-sl');
+          const pSl = controls.querySelector('#g29-aim-pow-sl');
+          const angLbl = controls.querySelector('#g29-ang-lbl');
+          const pLbl = controls.querySelector('#g29-aim-pow-lbl');
+
+          sl.addEventListener('input', () => {
+            if (phase === 'aim') {
+              aimAngle = (parseFloat(sl.value) * Math.PI) / 180;
+              angLbl.textContent = `${parseFloat(sl.value).toFixed(1)}°`;
+              render();
+            }
+          });
+          pSl.addEventListener('input', () => {
+            if (phase === 'aim') {
+              powerPct = parseInt(pSl.value, 10);
+              pLbl.textContent = `${powerPct}%`;
+              render();
+            }
+          });
+
+          controls.querySelector('#g29-ok').addEventListener('click', () => {
+            if (phase !== 'aim') return;
+            phase = 'animating';
+            controls.innerHTML = '';
+            cueBall = { x: cueStart.x, y: cueStart.y, vx: 0, vy: 0, pocketed: false };
+            objBall = { x: objStart.x, y: objStart.y, vx: 0, vy: 0, pocketed: false, pocketedHole: null };
+            hitObj = false;
+            cueTrail = [{ x: cueBall.x, y: cueBall.y }];
+            objTrail = [];
+            elapsedShotSec = 0;
+            strikePullBack = getRestingPullBack(powerPct);
+            isStriking = true;
+            audio.playClick(460, 0.05);
+            startRealTimeLoop();
+          });
+        }
+
+        renderMenuControls();
+
+        let lastPointerAngle = 0;
+        const DRAG_SENSITIVITY = 0.28; // Menor valor = giro más lento/fino al arrastrar
+
+        function syncAngleUI() {
+          const sl = controls.querySelector('#g29-sl, #g29-cal-sl-ang');
+          const angLbl = controls.querySelector('#g29-ang-lbl, #g29-cal-ang');
+          if (sl && angLbl) {
+            const deg = (((aimAngle * 180) / Math.PI + 360) % 360).toFixed(1);
+            sl.value = deg;
+            angLbl.textContent = `${deg}°`;
+          }
+        }
+
+        function normalizeAngleDelta(delta) {
+          while (delta > Math.PI) delta -= Math.PI * 2;
+          while (delta < -Math.PI) delta += Math.PI * 2;
+          return delta;
+        }
+
+        const onRelease = () => { aiming = false; };
         cv.canvas.addEventListener('pointerdown', e => {
-          if (locked) return;
-          const pos = getPointerPos(cv.canvas, e);
-          isTouching = true;
-          lastRawPos = pos;
+          if (phase !== 'aim' && phase !== 'calibrate') return;
+          if (isStriking) return;
+          aiming = true;
           try { cv.canvas.setPointerCapture(e.pointerId); } catch (_) {}
-          hoverRawPt = pos;
-          hoverSnapPt = snapToBorder(hoverRawPt);
-          selectedSnapPt = { ...hoverSnapPt };
-          audio.playClick(440, 0.05);
-          audio.vibrate(10);
-          if (window._crystalFX) {
-            const rect = cv.canvas.getBoundingClientRect();
-            window._crystalFX.addRipple(rect.left + selectedSnapPt.x, rect.top + selectedSnapPt.y, 30);
-          }
-          okBtn.classList.remove('hidden');
-          render(false);
+          const pos = getPointerPos(cv.canvas, e);
+          const originBall = phase === 'calibrate' ? cueBall : cueStart;
+          const pointerAng = Math.atan2(pos.y - originBall.y, pos.x - originBall.x);
+
+          aimAngle = pointerAng;
+          lastPointerAngle = pointerAng;
+          syncAngleUI();
+          render();
         });
 
         cv.canvas.addEventListener('pointermove', e => {
-          if (locked) return;
+          if (!aiming || (phase !== 'aim' && phase !== 'calibrate')) return;
+          if (isStriking) return;
           const pos = getPointerPos(cv.canvas, e);
-          if (isTouching && hoverRawPt) {
-            const dx = pos.x - lastRawPos.x;
-            const dy = pos.y - lastRawPos.y;
-            lastRawPos = pos;
-            hoverRawPt = {
-              x: Math.max(left - 12, Math.min(right + 12, hoverRawPt.x + dx * 0.35)),
-              y: Math.max(top - 12, Math.min(bottom + 12, hoverRawPt.y + dy * 0.35))
-            };
-          } else if (e.pointerType === 'mouse') {
-            hoverRawPt = pos;
-          } else {
-            return;
-          }
-          hoverSnapPt = snapToBorder(hoverRawPt);
-          if (isTouching) {
-            selectedSnapPt = { ...hoverSnapPt };
-          }
-          render(false);
+          const originBall = phase === 'calibrate' ? cueBall : cueStart;
+          const currentPointerAng = Math.atan2(pos.y - originBall.y, pos.x - originBall.x);
+
+          const delta = normalizeAngleDelta(currentPointerAng - lastPointerAngle);
+          aimAngle += delta * DRAG_SENSITIVITY;
+          lastPointerAngle = currentPointerAng;
+
+          syncAngleUI();
+          render();
         });
 
         cv.canvas.addEventListener('pointerup', onRelease);
         cv.canvas.addEventListener('pointercancel', onRelease);
         window.addEventListener('pointerup', onRelease);
 
-        cv.canvas.addEventListener('pointerleave', () => {
-          if (isTouching) return;
-          hoverRawPt = null;
-          hoverSnapPt = null;
-          if (!locked) render(false);
-        });
-
-        okBtn.addEventListener('click', () => {
-          if (locked || !selectedSnapPt) return;
-          locked = true;
-          okBtn.classList.add('hidden');
-          let lastTime = performance.now();
-          let lastBounces = 0;
-          const speedPxSec = Math.max(380, totalPathLen / 1.15);
-
-          function animateBall(now) {
-            const dt = (now - lastTime) / 1000;
-            lastTime = now;
-            animDist = Math.min(totalPathLen, animDist + dt * speedPxSec);
-            const { bounceCount } = getPointAtDistance(animDist);
-            if (bounceCount > lastBounces) {
-              lastBounces = bounceCount;
-              audio.playClick(380 + bounceCount * 35, 0.05);
-              audio.vibrate(15);
-            }
-            render(true);
-
-            if (animDist < totalPathLen) {
-              rafAnim = requestAnimationFrame(animateBall);
-            } else {
-              audio.playClick(320, 0.06);
-              audio.vibrate(25);
-              const rect = cv.canvas.getBoundingClientRect();
-              if (window._crystalFX) {
-                window._crystalFX.addRipple(rect.left + finalImpact.x, rect.top + finalImpact.y, 44);
-              }
-              setTimeout(() => {
-                const dist = Math.hypot(selectedSnapPt.x - finalImpact.x, selectedSnapPt.y - finalImpact.y);
-                const diag = Math.hypot(right - left, bottom - top);
-                const errPct = (dist / diag) * 100;
-                submitResult(errPct, `Desviación de impacto: ${Math.round(dist)} px.`, null, { x: rect.left + finalImpact.x, y: rect.top + finalImpact.y });
-              }, 115);
-            }
-          }
-          rafAnim = requestAnimationFrame(animateBall);
-        });
-
         return () => {
-          cancelAnimationFrame(rafAnim);
+          stopLoop();
           window.removeEventListener('pointerup', onRelease);
           cv.destroy();
         };
       },
 
-      /* #30 ÓRBITA Y GRAVEDAD */
-      30: ({ stage, controls, rng, setInstruction, submitResult }) => {
-        setInstruction('Marca en qué punto del borde o superficie planetaria terminará la sonda desviada y confirma.');
+      /* #30 GRAVEDAD: GOLPEAR BOLA OBJETIVO */
+      30: ({ stage, controls, rng, levelVal, setInstruction, submitResult }) => {
+        const ballRadius = Math.max(7, 17 - levelVal);
+        const targetBallRadius = ballRadius;
+        setInstruction(`Apunta el ángulo de la bola compensando la gravedad para golpear la bola objetivo (Ø ${ballRadius * 2} px).`);
         const cv = createResponsiveCanvas(stage, 0.62, 260, 360);
         const { width, height } = cv.getSize();
-        const pad = 18, left = pad, right = width - pad, top = pad, bottom = height - pad;
-        const planet = { x: width * 0.52, y: height * 0.5, r: 16, gm: rng.range(46000, 78000) };
+        const pad = 20, left = pad, right = width - pad, top = pad, bottom = height - pad;
+        const planet = { x: width * 0.52, y: height * 0.5, r: 16, gm: rng.range(1000000, 500000) };
 
-        let sx = 28, sy = height * rng.range(0.22, 0.42), svx = rng.range(155, 195), svy = rng.range(-15, 25);
-        const orbitPts = [{ x: sx, y: sy }];
-        const hitRadius = planet.r + 3;
-        for (let step = 0; step < 1200; step++) {
-          const dx = planet.x - sx, dy = planet.y - sy;
-          const rawDistSq = dx * dx + dy * dy;
-          const d2 = Math.max(planet.r * planet.r, rawDistSq);
-          const d = Math.sqrt(d2), a = planet.gm / d2;
-          svx += (a * dx / d) * 0.016; svy += (a * dy / d) * 0.016;
-          sx += svx * 0.016; sy += svy * 0.016;
+        const sx0 = 34;
+        const sy0 = height * rng.range(0.24, 0.45);
+        const launchSpeed = rng.range(165, 205);
+        const targetBall = {
+          x: rng.range(width * 0.68, right - targetBallRadius - 10),
+          y: rng.range(top + targetBallRadius + 24, bottom - targetBallRadius - 24),
+          r: targetBallRadius
+        };
 
-          const newDx = sx - planet.x, newDy = sy - planet.y;
-          const newDist = Math.hypot(newDx, newDy);
-          if (newDist <= hitRadius) {
-            const impactAng = Math.atan2(newDy, newDx);
-            orbitPts.push({
-              x: planet.x + Math.cos(impactAng) * planet.r,
-              y: planet.y + Math.sin(impactAng) * planet.r
-            });
-            break;
+        function simulateProbe(angleRad) {
+          let sx = sx0, sy = sy0;
+          let svx = Math.cos(angleRad) * launchSpeed;
+          let svy = Math.sin(angleRad) * launchSpeed;
+          const pts = [{ x: sx, y: sy }];
+          let minCenterDist = Math.hypot(sx - targetBall.x, sy - targetBall.y);
+          let hitBall = false;
+
+          for (let step = 0; step < 1200; step++) {
+            const dx = planet.x - sx, dy = planet.y - sy;
+            const d2 = Math.max(planet.r * planet.r, dx * dx + dy * dy);
+            const d = Math.sqrt(d2), a = planet.gm / d2;
+            svx += (a * dx / d) * 0.016;
+            svy += (a * dy / d) * 0.016;
+            sx += svx * 0.016;
+            sy += svy * 0.016;
+            pts.push({ x: sx, y: sy });
+
+            const cd = Math.hypot(sx - targetBall.x, sy - targetBall.y);
+            if (cd < minCenterDist) minCenterDist = cd;
+            if (cd <= ballRadius + targetBall.r) {
+              hitBall = true;
+              break;
+            }
+
+            if (Math.hypot(sx - planet.x, sy - planet.y) <= planet.r + ballRadius * 0.5) break;
+            if (sx <= left || sx >= right || sy <= top || sy >= bottom) break;
           }
-
-          orbitPts.push({ x: sx, y: sy });
-          if (sx <= left || sx >= right || sy <= top || sy >= bottom) break;
+          const surfaceGap = Math.max(0, minCenterDist - (ballRadius + targetBall.r));
+          return { pts, minCenterDist, surfaceGap, hitBall };
         }
-        const exitPt = orbitPts[orbitPts.length - 1];
 
-        let hoverRawPt = null;
-        let hoverSnapPt = null;
-        let selectedSnapPt = null;
-        let isTouching = false;
-        let lastRawPos = null;
-        let locked = false;
-        let animIdx = 0;
-        let iv = null;
-
-        function snapToBorderOrPlanet(pt) {
-          const distPlanet = Math.hypot(pt.x - planet.x, pt.y - planet.y);
-          if (distPlanet <= planet.r + 18) {
-            const ang = Math.atan2(pt.y - planet.y, pt.x - planet.x);
-            return { x: planet.x + Math.cos(ang) * planet.r, y: planet.y + Math.sin(ang) * planet.r };
-          }
-          const dLeft = Math.abs(pt.x - left);
-          const dRight = Math.abs(pt.x - right);
-          const dTop = Math.abs(pt.y - top);
-          const dBottom = Math.abs(pt.y - bottom);
-          const minD = Math.min(dLeft, dRight, dTop, dBottom);
-          const clampedX = Math.max(left, Math.min(right, pt.x));
-          const clampedY = Math.max(top, Math.min(bottom, pt.y));
-          if (minD === dLeft) return { x: left, y: clampedY };
-          if (minD === dRight) return { x: right, y: clampedY };
-          if (minD === dTop) return { x: clampedX, y: top };
-          return { x: clampedX, y: bottom };
-        }
+        let aimAngle = Math.atan2(targetBall.y - sy0, targetBall.x - sx0);
+        let aiming = false, locked = false, animIdx = 0, iv = null;
+        let simData = simulateProbe(aimAngle);
 
         function render() {
           const { width: w, height: h } = cv.getSize();
@@ -6275,8 +6991,8 @@
           ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.4;
           ctx.strokeRect(left, top, right - left, bottom - top);
 
-          const fieldOuterR = planet.r * 6.75; // 150% del radio anterior (4.5 * 1.5)
-          const fieldMidR = planet.r * 3.75;   // 150% del anillo de referencia (2.5 * 1.5)
+          const fieldOuterR = planet.r * 6.75;
+          const fieldMidR = planet.r * 3.75;
 
           const gGrad = ctx.createRadialGradient(planet.x, planet.y, planet.r, planet.x, planet.y, fieldOuterR);
           gGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
@@ -6290,128 +7006,126 @@
           ctx.fillStyle = 'rgba(255,255,255,0.85)';
           ctx.beginPath(); ctx.arc(planet.x, planet.y, planet.r, 0, Math.PI * 2); ctx.fill();
 
-          drawFineNode(ctx, orbitPts[0].x, orbitPts[0].y, 3.5, 1);
-          const dirIdx = Math.min(orbitPts.length - 1, 12);
-          ctx.beginPath(); ctx.moveTo(orbitPts[0].x, orbitPts[0].y); ctx.lineTo(orbitPts[dirIdx].x, orbitPts[dirIdx].y);
-          ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
-          
-          if (!locked && hoverRawPt && hoverSnapPt) {
-            drawCrosshair(ctx, hoverRawPt.x, hoverRawPt.y, 7);
-            ctx.beginPath(); ctx.moveTo(hoverRawPt.x, hoverRawPt.y); ctx.lineTo(hoverSnapPt.x, hoverSnapPt.y);
-            ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.1; ctx.stroke(); ctx.setLineDash([]);
-            drawFineNode(ctx, hoverSnapPt.x, hoverSnapPt.y, 3.5, 0.75);
-          }
+          // Bola objetivo a golpear
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(targetBall.x, targetBall.y, targetBall.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.65;
+          ctx.setLineDash([3, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          drawFineNode(ctx, targetBall.x, targetBall.y, 2.4, 1);
+          ctx.restore();
 
-          if (selectedSnapPt) {
-            drawFineNode(ctx, selectedSnapPt.x, selectedSnapPt.y, 4.8, 1);
-            ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.3;
-            ctx.beginPath(); ctx.arc(selectedSnapPt.x, selectedSnapPt.y, 9, 0, Math.PI * 2); ctx.stroke();
-          }
+          // Bola lanzada
+          const curBall = locked && animIdx > 0
+            ? simData.pts[Math.min(animIdx - 1, simData.pts.length - 1)]
+            : { x: sx0, y: sy0 };
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(curBall.x, curBall.y, ballRadius, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.24)';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.75;
+          ctx.stroke();
+          drawFineNode(ctx, curBall.x, curBall.y, 2.6, 1);
+          ctx.restore();
 
-          if (animIdx > 0) {
+          if (!locked) {
+            const aimLen = 85;
+            const ax = sx0 + Math.cos(aimAngle) * aimLen;
+            const ay = sy0 + Math.sin(aimAngle) * aimLen;
+            ctx.save();
+            ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(ax, ay);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.75; ctx.setLineDash([5, 4]); ctx.stroke();
+            ctx.restore();
+            drawCrosshair(ctx, ax, ay, 7);
+          } else if (animIdx > 0) {
             ctx.save();
             ctx.beginPath();
-            orbitPts.slice(0, animIdx).forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-            ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.65; ctx.setLineDash([4, 4]); ctx.stroke();
+            simData.pts.slice(0, animIdx).forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.lineWidth = 1.7; ctx.setLineDash([4, 4]); ctx.stroke();
             ctx.restore();
-            const head = orbitPts[Math.min(animIdx - 1, orbitPts.length - 1)];
-            drawFineNode(ctx, head.x, head.y, 4.2, 1);
           }
         }
         cv.onRedraw(render);
         render();
 
-        controls.innerHTML = `<button type="button" id="g30-ok" class="btn-mono-primary hidden" style="width: 100%; padding: 0.85rem; font-size: 0.88rem;">CONFIRMAR RESPUESTA</button>`;
+        const degInit = Math.round(((aimAngle * 180) / Math.PI + 360) % 360);
+        controls.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.78rem;">
+              <span style="color: var(--text-secondary);">Ángulo de lanzamiento:</span>
+              <strong id="g30-ang-lbl" style="color: #fff;">${degInit}°</strong>
+            </div>
+            <input type="range" id="g30-sl" class="mono-slider" min="-85" max="85" step="1" value="${Math.round((aimAngle * 180) / Math.PI)}" />
+            <button type="button" id="g30-ok" class="btn-mono-primary" style="width: 100%; padding: 0.85rem; font-size: 0.88rem;">LANZAR BOLA</button>
+          </div>
+        `;
+        const sl = controls.querySelector('#g30-sl');
+        const angLbl = controls.querySelector('#g30-ang-lbl');
         const okBtn = controls.querySelector('#g30-ok');
-        const onRelease = () => {
-          if (!isTouching || locked) return;
-          isTouching = false;
-          if (hoverSnapPt) {
-            selectedSnapPt = { ...hoverSnapPt };
-          }
-          hoverRawPt = null;
-          hoverSnapPt = null;
-          render();
-        };
 
+        function updateAimAngle(newRad) {
+          aimAngle = newRad;
+          simData = simulateProbe(aimAngle);
+          const deg = Math.round(((aimAngle * 180) / Math.PI + 360) % 360);
+          angLbl.textContent = `${deg}°`;
+          sl.value = Math.max(-85, Math.min(85, Math.round((aimAngle * 180) / Math.PI)));
+          render();
+        }
+
+        const onRelease = () => { aiming = false; };
         cv.canvas.addEventListener('pointerdown', e => {
           if (locked) return;
-          const pos = getPointerPos(cv.canvas, e);
-          isTouching = true;
-          lastRawPos = pos;
+          aiming = true;
           try { cv.canvas.setPointerCapture(e.pointerId); } catch (_) {}
-          hoverRawPt = pos;
-          hoverSnapPt = snapToBorderOrPlanet(hoverRawPt);
-          selectedSnapPt = { ...hoverSnapPt };
-          audio.playClick(450, 0.05);
-          audio.vibrate(10);
-          if (window._crystalFX) {
-            const rect = cv.canvas.getBoundingClientRect();
-            window._crystalFX.addRipple(rect.left + selectedSnapPt.x, rect.top + selectedSnapPt.y, 30);
-          }
-          okBtn.classList.remove('hidden');
-          render();
-        });
-
-        cv.canvas.addEventListener('pointermove', e => {
-          if (locked) return;
           const pos = getPointerPos(cv.canvas, e);
-          if (isTouching && hoverRawPt) {
-            const dx = pos.x - lastRawPos.x;
-            const dy = pos.y - lastRawPos.y;
-            lastRawPos = pos;
-            hoverRawPt = {
-              x: Math.max(left - 12, Math.min(right + 12, hoverRawPt.x + dx * 0.35)),
-              y: Math.max(top - 12, Math.min(bottom + 12, hoverRawPt.y + dy * 0.35))
-            };
-          } else if (e.pointerType === 'mouse') {
-            hoverRawPt = pos;
-          } else {
-            return;
-          }
-          hoverSnapPt = snapToBorderOrPlanet(hoverRawPt);
-          if (isTouching) {
-            selectedSnapPt = { ...hoverSnapPt };
-          }
-          render();
+          updateAimAngle(Math.atan2(pos.y - sy0, pos.x - sx0));
         });
-
+        cv.canvas.addEventListener('pointermove', e => {
+          if (!aiming || locked) return;
+          const pos = getPointerPos(cv.canvas, e);
+          updateAimAngle(Math.atan2(pos.y - sy0, pos.x - sx0));
+        });
         cv.canvas.addEventListener('pointerup', onRelease);
         cv.canvas.addEventListener('pointercancel', onRelease);
         window.addEventListener('pointerup', onRelease);
 
-        cv.canvas.addEventListener('pointerleave', () => {
-          if (isTouching) return;
-          hoverRawPt = null;
-          hoverSnapPt = null;
-          if (!locked) render();
+        sl.addEventListener('input', () => {
+          if (!locked) updateAimAngle((parseInt(sl.value, 10) * Math.PI) / 180);
         });
 
         okBtn.addEventListener('click', () => {
-          if (locked || !selectedSnapPt) return;
+          if (locked) return;
           locked = true;
-          okBtn.classList.add('hidden');
+          okBtn.remove();
           animIdx = 1;
-          const stepStride = Math.max(5, Math.ceil(orbitPts.length / 55));
+          const stepStride = Math.max(5, Math.ceil(simData.pts.length / 55));
           iv = setInterval(() => {
             animIdx += stepStride;
             render();
-            if (animIdx >= orbitPts.length) {
+            if (animIdx >= simData.pts.length) {
               clearInterval(iv);
-              animIdx = orbitPts.length;
+              animIdx = simData.pts.length;
               render();
               audio.vibrate(25);
               const rect = cv.canvas.getBoundingClientRect();
               if (window._crystalFX) {
-                window._crystalFX.addRipple(rect.left + exitPt.x, rect.top + exitPt.y, 44);
+                window._crystalFX.addRipple(rect.left + targetBall.x, rect.top + targetBall.y, 44);
               }
               setTimeout(() => {
-                const dist = Math.hypot(selectedSnapPt.x - exitPt.x, selectedSnapPt.y - exitPt.y);
-                submitResult((dist / Math.hypot(width, height)) * 100, `Desviación orbital respecto al punto real: ${Math.round(dist)} px.`, null, { x: rect.left + exitPt.x, y: rect.top + exitPt.y });
+                const errPct = (simData.surfaceGap / Math.hypot(width, height)) * 100;
+                submitResult(errPct, simData.hitBall ? `¡Golpe directo a la bola objetivo (Ø ${ballRadius * 2} px)!` : `Pasó a ${Math.round(simData.surfaceGap)} px de golpear la bola objetivo.`, simData.hitBall, { x: rect.left + targetBall.x, y: rect.top + targetBall.y });
               }, 115);
             }
           }, 16);
         });
+
         return () => {
           clearInterval(iv);
           window.removeEventListener('pointerup', onRelease);
@@ -6679,7 +7393,7 @@
           if (rx >= -pad && rx <= item.width + pad && ry >= -pad && ry <= item.height + pad) {
             panel.style.setProperty('--spec-x', `${rx.toFixed(0)}px`);
             panel.style.setProperty('--spec-y', `${ry.toFixed(0)}px`);
-            panel.style.setProperty('--spec-alpha', '0.11');
+            panel.style.setProperty('--spec-alpha', '0.08');
             if (item.isCard && item.width > 0 && item.height > 0) {
               const nx = (rx / item.width) * 2 - 1;
               const ny = (ry / item.height) * 2 - 1;
@@ -6713,7 +7427,7 @@
       document.addEventListener('pointerdown', e => {
         isTouchHold = true;
         panelCacheDirty = true;
-        if (perlin) perlin.triggerRadialPulse(0.85, e.clientX, e.clientY, 2.0, 1.0);
+        if (perlin) perlin.triggerRadialPulse(0.5, e.clientX, e.clientY, 100.0, 0.5);
         updateArenaSpecularHighlights(e.clientX, e.clientY, true);
         if (e.target && e.target.closest && e.target.closest('.btn-mono-primary, .btn-mono-glass, .cat-tab')) {
           audio.vibrate(10);
@@ -6722,10 +7436,10 @@
 
       document.addEventListener('pointermove', e => {
         if (e.pointerType === 'mouse') {
-          if (perlin) perlin.triggerRadialPulse(0.09, e.clientX, e.clientY, 1.0, 0.35);
+          if (perlin) perlin.triggerRadialPulse(0.3, e.clientX, e.clientY, 3.0, 0.10);
           processContinuousPointerVisuals(e.clientX, e.clientY);
         } else if (isTouchHold) {
-          if (perlin) perlin.triggerRadialPulse(0.12, e.clientX, e.clientY, 1.2, 0.45);
+          if (perlin) perlin.triggerRadialPulse(0.3, e.clientX, e.clientY, 3.4, 0.10);
           processContinuousPointerVisuals(e.clientX, e.clientY);
         }
       }, { passive: true });
@@ -6792,7 +7506,7 @@
         const val = parseInt(e.target.value, 10);
         const { modeCode } = appState.pendingSetup;
         const gObj = modeCode === 0 ? null : GAMES_CATALOG.find(g => g.id === modeCode);
-        const isQty = gObj && gObj.scaleType === 'quantity';
+        const isQty = gObj && (gObj.scaleType === 'quantity' || gObj.scaleType === 'binary');
         const valBadge = document.getElementById('setup-param-value');
 
         if (isQty) {
