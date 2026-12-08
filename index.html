@@ -23,6 +23,8 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
       margin: 0;
       padding: 0;
     }
@@ -34,6 +36,12 @@
       min-height: 100vh;
       overflow-x: hidden;
       line-height: 1.45;
+      touch-action: manipulation;
+    }
+
+    input, textarea, #current-seed-display {
+      -webkit-user-select: text;
+      user-select: text;
     }
 
     /* =========================================================================
@@ -542,6 +550,16 @@
             <div id="active-pool-count" style="font-family: var(--font-mono); font-size: 0.95rem; font-weight: 700; color: #e4e4e7;">31 / 31</div>
           </div>
         </div>
+
+        <!-- Botón de pantalla completa -->
+        <button id="btn-fullscreen-toggle" type="button" class="btn-mono-glass" style="padding: 0.7rem;" title="Pantalla completa">
+          <svg id="icon-fs-enter" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <svg id="icon-fs-exit" class="hidden" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+          </svg>
+        </button>
 
         <!-- Botón de vibración háptica -->
         <button id="btn-vibrate-toggle" type="button" class="btn-mono-glass" style="padding: 0.7rem;" title="Activar / Desactivar vibración">
@@ -6110,7 +6128,10 @@
         let elapsedShotSec = 0;
 
         function getShotSpeed(pct) {
-          return 2.6 + (pct / 100) * 14.2;
+          const minSpeed = 1.2;  // Fuerza mínima más suave (antes 2.6)
+          const maxSpeed = 22.5; // Fuerza máxima más potente (antes 16.8)
+          const t = (pct - 5) / 95; // Normalizado para rango de slider 5% a 100%
+          return minSpeed + Math.max(0, Math.min(1, t)) * (maxSpeed - minSpeed);
         }
 
         function getRestingPullBack(pct) {
@@ -7030,6 +7051,57 @@
           });
         }
 
+        function bindFinePowerSlider(sliderEl, labelEl) {
+          let draggingPow = false;
+          let startX = 0;
+          let startVal = powerPct;
+          const POWER_DRAG_SENSITIVITY = 0.35; // Menor valor = cambio más lento/fino al mantener presionado y arrastrar
+
+          sliderEl.addEventListener('input', () => {
+            sliderEl.value = powerPct;
+          });
+
+          sliderEl.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            draggingPow = true;
+            try { sliderEl.setPointerCapture(e.pointerId); } catch (_) {}
+
+            // 1. Al hacer clic/toque, salta directamente al valor donde pulsaste
+            const rect = sliderEl.getBoundingClientRect();
+            const span = Math.max(1, rect.width);
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / span));
+            const minVal = parseFloat(sliderEl.min) || 5;
+            const maxVal = parseFloat(sliderEl.max) || 100;
+
+            powerPct = Math.round(minVal + ratio * (maxVal - minVal));
+            startX = e.clientX;
+            startVal = powerPct;
+
+            sliderEl.value = powerPct;
+            labelEl.textContent = `${powerPct}%`;
+            render();
+          });
+
+          sliderEl.addEventListener('pointermove', e => {
+            if (!draggingPow) return;
+            // 2. Al mantener presionado y arrastrar, ajusta con menor velocidad desde ese punto
+            const rect = sliderEl.getBoundingClientRect();
+            const span = Math.max(1, rect.width);
+            const minVal = parseFloat(sliderEl.min) || 5;
+            const maxVal = parseFloat(sliderEl.max) || 100;
+            const deltaPct = ((e.clientX - startX) / span) * (maxVal - minVal) * POWER_DRAG_SENSITIVITY;
+
+            powerPct = Math.round(Math.max(minVal, Math.min(maxVal, startVal + deltaPct)));
+            sliderEl.value = powerPct;
+            labelEl.textContent = `${powerPct}%`;
+            render();
+          });
+
+          const endDrag = () => { draggingPow = false; };
+          sliderEl.addEventListener('pointerup', endDrag);
+          sliderEl.addEventListener('pointercancel', endDrag);
+        }
+
         function renderCalibrateControls() {
           const degInit = (((aimAngle * 180) / Math.PI + 360) % 360).toFixed(1);
           controls.innerHTML = `
@@ -7039,7 +7111,7 @@
                 <span style="color: var(--text-secondary);">Fuerza: <strong id="g29-cal-pow" style="color: #fff;">${powerPct}%</strong></span>
               </div>
               <input type="range" id="g29-cal-sl-ang" class="mono-slider" min="0" max="360" step="0.5" value="${degInit}" />
-              <input type="range" id="g29-cal-sl-pow" class="mono-slider" min="10" max="100" step="1" value="${powerPct}" />
+              <input type="range" id="g29-cal-sl-pow" class="mono-slider" min="5" max="100" step="1" value="${powerPct}" />
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
                 <button type="button" id="g29-cal-hit" class="btn-mono-glass" style="padding: 0.82rem; font-size: 0.84rem;">GOLPEAR PRUEBA</button>
                 <button type="button" id="g29-cal-go" class="btn-mono-primary" style="padding: 0.82rem; font-size: 0.84rem;">MOSTRAR SIGUIENTE TIRO</button>
@@ -7057,11 +7129,7 @@
             aLbl.textContent = `${parseFloat(aSl.value).toFixed(1)}°`;
             render();
           });
-          pSl.addEventListener('input', () => {
-            powerPct = parseInt(pSl.value, 10);
-            pLbl.textContent = `${powerPct}%`;
-            render();
-          });
+          bindFinePowerSlider(pSl, pLbl);
 
           controls.querySelector('#g29-cal-hit').addEventListener('click', () => {
             if (isStriking) return;
@@ -7099,7 +7167,7 @@
                 <span style="color: var(--text-secondary);">Fuerza: <strong id="g29-aim-pow-lbl" style="color: #fff;">${powerPct}%</strong></span>
               </div>
               <input type="range" id="g29-sl" class="mono-slider" min="0" max="360" step="0.5" value="${degInit}" />
-              <input type="range" id="g29-aim-pow-sl" class="mono-slider" min="10" max="100" step="1" value="${powerPct}" />
+              <input type="range" id="g29-aim-pow-sl" class="mono-slider" min="5" max="100" step="1" value="${powerPct}" />
               <button type="button" id="g29-ok" class="btn-mono-primary" style="width: 100%; padding: 0.85rem; font-size: 0.88rem;">TIRAR</button>
             </div>
           `;
@@ -7115,13 +7183,7 @@
               render();
             }
           });
-          pSl.addEventListener('input', () => {
-            if (phase === 'aim') {
-              powerPct = parseInt(pSl.value, 10);
-              pLbl.textContent = `${powerPct}%`;
-              render();
-            }
-          });
+          bindFinePowerSlider(pSl, pLbl);
 
           controls.querySelector('#g29-ok').addEventListener('click', () => {
             if (phase !== 'aim') return;
@@ -7171,6 +7233,7 @@
           const originBall = phase === 'calibrate' ? cueBall : cueStart;
           const pointerAng = Math.atan2(pos.y - originBall.y, pos.x - originBall.x);
 
+          // Al dar clic apunta directo hacia ahí; al mantener presionado gira suave desde ese ángulo
           aimAngle = pointerAng;
           lastPointerAngle = pointerAng;
           syncAngleUI();
@@ -7738,6 +7801,52 @@
       }
 
       renderMenuUI();
+
+      // Bloqueo extra contra zoom por doble toque en móviles y selección accidental
+      let lastTouchEndTime = 0;
+      document.addEventListener('touchend', e => {
+        const now = Date.now();
+        if (now - lastTouchEndTime <= 300) {
+          e.preventDefault();
+        }
+        lastTouchEndTime = now;
+      }, { passive: false });
+
+      document.addEventListener('selectstart', e => {
+        if (e.target && e.target.closest && e.target.closest('input, textarea, #current-seed-display')) return;
+        e.preventDefault();
+      });
+
+      // Toggle pantalla completa
+      const fsBtn = document.getElementById('btn-fullscreen-toggle');
+      const iconFsEnter = document.getElementById('icon-fs-enter');
+      const iconFsExit = document.getElementById('icon-fs-exit');
+
+      function syncFullscreenIcons() {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        iconFsEnter.classList.toggle('hidden', isFs);
+        iconFsExit.classList.toggle('hidden', !isFs);
+      }
+
+      fsBtn.addEventListener('click', async () => {
+        audio.playClick(480, 0.05);
+        const docEl = document.documentElement;
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        try {
+          if (!isFs) {
+            if (docEl.requestFullscreen) await docEl.requestFullscreen();
+            else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+          } else {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+          }
+        } catch (_) {
+          showToast('Tu navegador no permite pantalla completa automática');
+        }
+      });
+
+      document.addEventListener('fullscreenchange', syncFullscreenIcons);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenIcons);
 
       // Toggle vibración háptica
       document.getElementById('btn-vibrate-toggle').addEventListener('click', () => {
