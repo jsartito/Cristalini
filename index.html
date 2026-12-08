@@ -989,18 +989,13 @@
           basePrefs.zeroSatStartHue = Math.floor(Math.random() * 360);
         }
 
-        // Base persistente de fondo: sube progresivamente desde 25% hasta 175% en la racha 18
-        const clampedIntStep = Math.min(18, Math.max(0, streak));
-        const streakTargetIntPct = 25 + (clampedIntStep / 18) * 150;
-        const effectiveIntPct = Math.max(basePrefs.intensity, streakTargetIntPct);
-        this.intensity = Math.max(0.25, Math.min(1.75, effectiveIntPct / 100));
+        // Mantener siempre el brillo y la saturación base en sus valores iniciales
+        this.intensity = Math.max(0.25, Math.min(1.75, basePrefs.intensity / 100));
+        this.saturation = Math.max(0, Math.min(1.5, basePrefs.sat / 100));
 
-        const bgSatPct = streak <= 10 ? 0 : Math.min(125, (streak - 10) * 25);
-        this.saturation = bgSatPct / 100;
-
-        // Pulso adicional por cada punto de racha (mayor magnitud en saturación que en brillo; decae exponencialmente)
-        this.streakSatBoost = Math.min(1.5, this.streakSatBoost + 0.14 + Math.min(15, streak) * 0.032);
-        this.streakIntBoost = Math.min(0.85, this.streakIntBoost + 0.07 + Math.min(15, streak) * 0.016);
+        // Pulso temporal por cada punto de racha que luego decae de vuelta a la base inicial
+        this.streakSatBoost = Math.min(1.5, 0.22 + Math.min(15, streak) * 0.055);
+        this.streakIntBoost = Math.min(0.95, 0.12 + Math.min(15, streak) * 0.032);
 
         // El borde conserva su saturación y brillo estables sin sufrir descenso
         const borderSatRatio = streak <= 5 ? 0 : Math.min(1.0, (streak - 5) / 5);
@@ -5994,49 +5989,86 @@
       /* #29 BILLAR: SIMULACIÓN EN TIEMPO REAL + HITBOXES DE BOLAS, BANDAS Y HOYOS */
       29: ({ stage, controls, rng, levelVal, setInstruction, submitResult }) => {
         const availableHoleCount = Math.max(1, Math.min(6, 7 - Math.ceil(levelVal * 0.55)));
-        const pocketSpecs = [
-          { name: 'Superior Izquierdo', x: 26, y: 26 },
-          { name: 'Superior Centro', x: 0.5, y: 24, relX: true },
-          { name: 'Superior Derecho', x: -26, y: 26, fromRight: true },
-          { name: 'Inferior Izquierdo', x: 26, y: -26, fromBottom: true },
-          { name: 'Inferior Centro', x: 0.5, y: -24, relX: true, fromBottom: true },
-          { name: 'Inferior Derecho', x: -26, y: -26, fromRight: true, fromBottom: true }
-        ];
-        const pocketR = 16;
-        const ballR = 9;
 
-        const cv = createResponsiveCanvas(stage, 0.62, 260, 360);
+        // Canvas horizontal (apaisado) con proporción reglamentaria 2:1 (44.44 D de largo x 22.22 D de ancho)
+        const cv = createResponsiveCanvas(stage, 0.54, 240, 380);
         const { width, height } = cv.getSize();
-        const pad = 22, left = pad, right = width - pad, top = pad, bottom = height - pad;
 
-        const allPockets = pocketSpecs.map(pSpec => ({
-          name: pSpec.name,
-          x: pSpec.relX ? width * pSpec.x : (pSpec.fromRight ? width + pSpec.x : pSpec.x),
-          y: pSpec.fromBottom ? height + pSpec.y : pSpec.y
-        }));
+        // Calcular diámetro D (1D) dejando margen exterior para que la mesa respire dentro del canvas
+        const outerMargin = Math.max(18, Math.min(width, height) * 0.075);
+        const railProp = 2.65; // Dentro del rango reglamentario 1.78D - 3.33D; separa el marco exterior de los hoyos
+        const totalUnitsW = 44.44 + railProp * 2;
+        const totalUnitsH = 22.22 + railProp * 2;
+        const ballD = Math.min(
+          (width - outerMargin * 2) / totalUnitsW,
+          (height - outerMargin * 2) / totalUnitsH
+        );
+        const ballR = ballD * 0.5;
+
+        const playW = 44.44 * ballD;
+        const playH = 22.22 * ballD;
+        const railW = railProp * ballD;
+
+        const left = (width - playW) * 0.5;
+        const right = left + playW;
+        const top = (height - playH) * 0.5;
+        const bottom = top + playH;
+
+        // Bocas reglamentarias WPA: esquina 2.03D (radio 1.015D), central 2.25D (radio 1.125D)
+        const cornerMouthR = (2.03 * ballD) * 0.5;
+        const sideMouthR = (2.25 * ballD) * 0.5;
+
+        // El borde interno manda: el borde del círculo queda alineado al ras con la línea de banda interna
+        const sideInset = sideMouthR; // Borde inferior/superior del hoyo central toca exactamente 'top'/'bottom'
+        const cornerInset = cornerMouthR * 0.72; // Borde del hoyo de esquina alineado con la intersección del borde interno
+
+        // Parámetros de inclinación de los embudos (en grados respecto a la perpendicular de entrada)
+        // Aumentar = abertura más inclinada/abierta sobre la banda interna (0° = recto, 15°-30° = embudo)
+        const sideFunnelAngleDeg = 22;   // Inclinación de los embudos centrales
+        const cornerFunnelAngleDeg = 7; // Inclinación más leve de los embudos de las esquinas
+
+        // Cálculo automático del corte en la banda interna (paralelo a la línea) a partir de la inclinación y el círculo
+        const sideJawGap = sideMouthR + sideInset * Math.tan((sideFunnelAngleDeg * Math.PI) / 180);
+        const cornerDiagShift = cornerMouthR * Math.SQRT1_2;
+        const cornerMouthOut = cornerInset + cornerDiagShift;
+        const cornerMouthIn = Math.max(0, cornerDiagShift - cornerInset);
+        const cornerJawGap = cornerMouthOut + cornerMouthIn + cornerMouthOut * Math.tan((cornerFunnelAngleDeg * Math.PI) / 180);
+
+        const allPockets = [
+          { name: 'Superior Izquierdo', x: left - cornerInset, y: top - cornerInset, r: cornerMouthR, type: 'corner' },
+          { name: 'Superior Centro', x: (left + right) * 0.5, y: top - sideInset, r: sideMouthR, type: 'side' },
+          { name: 'Superior Derecho', x: right + cornerInset, y: top - cornerInset, r: cornerMouthR, type: 'corner' },
+          { name: 'Inferior Izquierdo', x: left - cornerInset, y: bottom + cornerInset, r: cornerMouthR, type: 'corner' },
+          { name: 'Inferior Centro', x: (left + right) * 0.5, y: bottom + sideInset, r: sideMouthR, type: 'side' },
+          { name: 'Inferior Derecho', x: right + cornerInset, y: bottom + cornerInset, r: cornerMouthR, type: 'corner' }
+        ];
+        const pocketR = cornerMouthR;
 
         const shuffledIdx = rng.shuffle([0, 1, 2, 3, 4, 5]);
         const activeHoleSet = new Set(shuffledIdx.slice(0, availableHoleCount));
         const activePockets = allPockets.filter((_, idx) => activeHoleSet.has(idx));
 
-        function isValidBallPos(pt, others = [], minHoleDist = pocketR + ballR * 2.2) {
-          for (const hole of activePockets) {
-            if (Math.hypot(pt.x - hole.x, pt.y - hole.y) < minHoleDist) return false;
+        function isValidBallPos(pt, others = [], minHoleMargin = ballD * 1.4) {
+          for (const hole of allPockets) {
+            if (Math.hypot(pt.x - hole.x, pt.y - hole.y) < hole.r + minHoleMargin) return false;
           }
           for (const other of others) {
-            if (Math.hypot(pt.x - other.x, pt.y - other.y) < ballR * 4.5) return false;
+            if (Math.hypot(pt.x - other.x, pt.y - other.y) < ballD * 2.5) return false;
           }
           return true;
         }
 
+        const spawnMarginX = ballD * 2.8;
+        const spawnMarginY = ballD * 2.4;
+
         let objStart = {
-          x: rng.range(left + 75, right - 75),
-          y: rng.range(top + 65, bottom - 65)
+          x: rng.range(left + spawnMarginX, right - spawnMarginX),
+          y: rng.range(top + spawnMarginY, bottom - spawnMarginY)
         };
-        for (let attempt = 0; attempt < 60; attempt++) {
+        for (let attempt = 0; attempt < 80; attempt++) {
           const candidate = {
-            x: rng.range(left + 70, right - 70),
-            y: rng.range(top + 60, bottom - 60)
+            x: rng.range(left + spawnMarginX, right - spawnMarginX),
+            y: rng.range(top + spawnMarginY, bottom - spawnMarginY)
           };
           if (isValidBallPos(candidate)) {
             objStart = candidate;
@@ -6045,13 +6077,13 @@
         }
 
         let cueStart = {
-          x: rng.range(left + 45, right - 45),
-          y: rng.range(top + 45, bottom - 45)
+          x: rng.range(left + spawnMarginX, right - spawnMarginX),
+          y: rng.range(top + spawnMarginY, bottom - spawnMarginY)
         };
-        for (let attempt = 0; attempt < 60; attempt++) {
+        for (let attempt = 0; attempt < 80; attempt++) {
           const candidate = {
-            x: rng.range(left + 45, right - 45),
-            y: rng.range(top + 45, bottom - 45)
+            x: rng.range(left + spawnMarginX, right - spawnMarginX),
+            y: rng.range(top + spawnMarginY, bottom - spawnMarginY)
           };
           if (isValidBallPos(candidate, [objStart])) {
             cueStart = candidate;
@@ -6156,8 +6188,8 @@
           let tPocket = Infinity;
           let hitHole = null;
           if (holesToCheck && holesToCheck.length > 0) {
-            const captureR = pocketR * 0.88;
             for (const hole of holesToCheck) {
+              const captureR = hole.r * 0.96;
               const ox = origin.x - hole.x;
               const oy = origin.y - hole.y;
               const b = ox * dx + oy * dy;
@@ -6212,18 +6244,92 @@
           };
         }
 
-        function isNearActivePocketMouth(x, y, holesToCheck) {
-          if (!holesToCheck || holesToCheck.length === 0) return false;
-          const mouthR = pocketR * 0.92;
-          for (const hole of holesToCheck) {
-            if (Math.hypot(x - hole.x, y - hole.y) <= mouthR) return true;
+        function getPocketFunnelJaws(hole) {
+          if (hole.type === 'side') {
+            // Embudo inclinado desde la banda interna hasta los bordes laterales a la mitad del hoyo
+            const isTop = hole.y < (top + bottom) * 0.5;
+            const yRail = isTop ? top : bottom;
+            return [
+              { x1: hole.x - sideJawGap, y1: yRail, x2: hole.x - hole.r, y2: hole.y },
+              { x1: hole.x + sideJawGap, y1: yRail, x2: hole.x + hole.r, y2: hole.y }
+            ];
           }
-          return false;
+
+          // Embudo de esquina con inclinación leve desde la banda interna hasta la mitad diagonal del hoyo
+          const isLeft = hole.x < (left + right) * 0.5;
+          const isTop = hole.y < (top + bottom) * 0.5;
+          const xRail = isLeft ? left : right;
+          const yRail = isTop ? top : bottom;
+          const sx = isLeft ? 1 : -1;
+          const sy = isTop ? 1 : -1;
+          const diagOffset = hole.r * Math.SQRT1_2;
+
+          return [
+            {
+              x1: xRail + sx * cornerJawGap,
+              y1: yRail,
+              x2: hole.x + sx * diagOffset,
+              y2: hole.y - sy * diagOffset
+            },
+            {
+              x1: xRail,
+              y1: yRail + sy * cornerJawGap,
+              x2: hole.x - sx * diagOffset,
+              y2: hole.y + sy * diagOffset
+            }
+          ];
+        }
+
+        function collideBallWithSegment(ball, x1, y1, x2, y2) {
+          const segDx = x2 - x1;
+          const segDy = y2 - y1;
+          const segLenSq = segDx * segDx + segDy * segDy;
+          if (segLenSq < 1e-6) return;
+
+          const t = Math.max(0, Math.min(1, ((ball.x - x1) * segDx + (ball.y - y1) * segDy) / segLenSq));
+          const closestX = x1 + t * segDx;
+          const closestY = y1 + t * segDy;
+          const dx = ball.x - closestX;
+          const dy = ball.y - closestY;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < ballR && dist > 1e-5) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = closestX + nx * ballR;
+            ball.y = closestY + ny * ballR;
+
+            const vn = ball.vx * nx + ball.vy * ny;
+            if (vn < 0) {
+              ball.vx -= 1.88 * vn * nx;
+              ball.vy -= 1.88 * vn * ny;
+            }
+          }
+        }
+
+        function isInsidePocketFunnel(x, y, holesToCheck) {
+          if (!holesToCheck || holesToCheck.length === 0) return null;
+          for (const hole of holesToCheck) {
+            const funnelReach = hole.type === 'side'
+              ? Math.hypot(sideJawGap, sideInset)
+              : Math.hypot(cornerJawGap + cornerInset, cornerInset);
+            if (Math.hypot(x - hole.x, y - hole.y) <= funnelReach + ballR) return hole;
+          }
+          return null;
         }
 
         function collideBallWithRails(ball, holesToCheck) {
           if (ball.pocketed) return;
-          if (isNearActivePocketMouth(ball.x, ball.y, holesToCheck)) return;
+          const nearHole = isInsidePocketFunnel(ball.x, ball.y, holesToCheck);
+
+          if (nearHole) {
+            // Dentro de la zona de entrada, la bola interactúa con las mandíbulas en "V" en vez de la pared recta
+            const jaws = getPocketFunnelJaws(nearHole);
+            for (const jaw of jaws) {
+              collideBallWithSegment(ball, jaw.x1, jaw.y1, jaw.x2, jaw.y2);
+            }
+            return;
+          }
 
           if (ball.x - ballR <= left) {
             ball.x = left + ballR;
@@ -6243,9 +6349,8 @@
 
         function checkPocketCapture(ball, holesToCheck) {
           if (ball.pocketed || !holesToCheck) return null;
-          const captureR = pocketR * 0.88;
           for (const hole of holesToCheck) {
-            if (Math.hypot(ball.x - hole.x, ball.y - hole.y) <= captureR) {
+            if (Math.hypot(ball.x - hole.x, ball.y - hole.y) <= hole.r * 1.05) {
               ball.pocketed = true;
               ball.vx = 0;
               ball.vy = 0;
@@ -6334,8 +6439,8 @@
               cueBall.y += cueBall.vy * stepScale;
               cueBall.vx *= damping;
               cueBall.vy *= damping;
-              collideBallWithRails(cueBall, activePockets);
-              if (checkPocketCapture(cueBall, activePockets)) {
+              collideBallWithRails(cueBall, allPockets);
+              if (checkPocketCapture(cueBall, allPockets)) {
                 audio.playClick(340, 0.06);
               }
             }
@@ -6345,11 +6450,12 @@
               objBall.y += objBall.vy * stepScale;
               objBall.vx *= damping;
               objBall.vy *= damping;
-              collideBallWithRails(objBall, activePockets);
-              const caughtHole = checkPocketCapture(objBall, activePockets);
+              collideBallWithRails(objBall, allPockets);
+              const caughtHole = checkPocketCapture(objBall, allPockets);
               if (caughtHole) {
                 objBall.pocketedHole = caughtHole;
-                audio.playClick(580, 0.08);
+                const isValidHole = activePockets.includes(caughtHole);
+                audio.playClick(isValidHole ? 580 : 260, 0.08);
               }
             }
 
@@ -6393,8 +6499,10 @@
           const cueStopped = cueBall.vx === 0 && cueBall.vy === 0;
           const objStopped = objBall.pocketed || (objBall.vx === 0 && objBall.vy === 0);
           const cueInPocket = Boolean(cueBall.pocketed);
+          const objInValidPocket = Boolean(objBall.pocketed && activePockets.includes(objBall.pocketedHole));
+          const objInInvalidPocket = Boolean(objBall.pocketed && !objInValidPocket);
 
-          if (cueInPocket || (cueStopped && objStopped) || elapsedShotSec >= 12.0) {
+          if (cueInPocket || objInInvalidPocket || (cueStopped && objStopped) || elapsedShotSec >= 12.0) {
             phase = 'ended';
             stopLoop();
             render();
@@ -6410,16 +6518,18 @@
                 closestHole = hole;
               }
             }
-            const won = Boolean(objBall.pocketed) && !cueInPocket;
+            const won = objInValidPocket && !cueInPocket;
             const errPct = won ? 0 : (minHoleDist / diag) * 100;
             const targetHole = objBall.pocketedHole || closestHole;
             const detailMsg = cueInPocket
               ? 'La bola blanca cayó en un hoyo.'
-              : (objBall.pocketed
-                ? `¡Bola negra embocada en el hoyo ${targetHole.name}!`
-                : (!hitObj
-                  ? 'Ambas bolas frenaron sin que la blanca tocara la negra.'
-                  : `Ambas bolas frenaron; la negra quedó a ${Math.round(minHoleDist)} px del centro del hoyo ${targetHole.name}.`));
+              : (objInInvalidPocket
+                ? `La bola negra cayó en un hoyo no válido (${targetHole.name}).`
+                : (objInValidPocket
+                  ? `¡Bola negra embocada en el hoyo ${targetHole.name}!`
+                  : (!hitObj
+                    ? 'Ambas bolas frenaron sin que la blanca tocara la negra.'
+                    : `Ambas bolas frenaron; la negra quedó a ${Math.round(minHoleDist)} px del centro del hoyo ${targetHole.name}.`)));
             submitResult(errPct, detailMsg, won, { x: rect.left + targetHole.x, y: rect.top + targetHole.y });
           }
         }
@@ -6519,26 +6629,173 @@
           ctx.restore();
         }
 
+        function tracePlayfieldContour(ctx, hasHoles) {
+          // Si no hay hoyos (ej. modo Calibrar), el área interna es un rectángulo limpio sin embudos
+          if (!hasHoles) {
+            ctx.rect(left, top, right - left, bottom - top);
+            return;
+          }
+
+          // Traza el contorno cerrado continuo de las 4 bandas internas + todos los embudos
+          ctx.moveTo(left + cornerJawGap, top);
+          ctx.lineTo((left + right) * 0.5 - sideJawGap, top);
+          ctx.lineTo((left + right) * 0.5 - sideMouthR, top - sideInset);
+          ctx.lineTo((left + right) * 0.5 + sideMouthR, top - sideInset);
+          ctx.lineTo((left + right) * 0.5 + sideJawGap, top);
+          ctx.lineTo(right - cornerJawGap, top);
+
+          // Embudo esquina superior derecha
+          const diagCorner = cornerMouthR * Math.SQRT1_2;
+          ctx.lineTo(right + cornerInset - diagCorner, top - cornerInset - diagCorner);
+          ctx.lineTo(right + cornerInset + diagCorner, top - cornerInset + diagCorner);
+          ctx.lineTo(right, top + cornerJawGap);
+
+          // Banda derecha (arriba a abajo)
+          ctx.lineTo(right, bottom - cornerJawGap);
+
+          // Embudo esquina inferior derecha
+          ctx.lineTo(right + cornerInset + diagCorner, bottom + cornerInset - diagCorner);
+          ctx.lineTo(right + cornerInset - diagCorner, bottom + cornerInset + diagCorner);
+          ctx.lineTo(right - cornerJawGap, bottom);
+
+          // Banda inferior (derecha a izquierda)
+          ctx.lineTo((left + right) * 0.5 + sideJawGap, bottom);
+          ctx.lineTo((left + right) * 0.5 + sideMouthR, bottom + sideInset);
+          ctx.lineTo((left + right) * 0.5 - sideMouthR, bottom + sideInset);
+          ctx.lineTo((left + right) * 0.5 - sideJawGap, bottom);
+          ctx.lineTo(left + cornerJawGap, bottom);
+
+          // Embudo esquina inferior izquierda
+          ctx.lineTo(left - cornerInset + diagCorner, bottom + cornerInset + diagCorner);
+          ctx.lineTo(left - cornerInset - diagCorner, bottom + cornerInset - diagCorner);
+          ctx.lineTo(left, bottom - cornerJawGap);
+
+          // Banda izquierda (abajo a arriba)
+          ctx.lineTo(left, top + cornerJawGap);
+
+          // Embudo esquina superior izquierda
+          ctx.lineTo(left - cornerInset - diagCorner, top - cornerInset + diagCorner);
+          ctx.lineTo(left - cornerInset + diagCorner, top - cornerInset - diagCorner);
+          ctx.closePath();
+        }
+
         function drawTableBorderExcludingHoles(ctx, holesToCut) {
           ctx.save();
+          const hasHoles = holesToCut && holesToCut.length > 0;
+
+          // Línea sutil alineada con los centros de los hoyos centrales (controlada por el borde interno + radio del hoyo)
+          const pocketCenterRectX = left - sideInset;
+          const pocketCenterRectY = top - sideInset;
+          const pocketCenterRectW = (right - left) + sideInset * 2;
+          const pocketCenterRectH = (bottom - top) + sideInset * 2;
+
+          const outerLeft = left - railW;
+          const outerTop = top - railW;
+          const outerW = (right - left) + railW * 2;
+          const outerH = (bottom - top) + railW * 2;
+
+          const outerRadius = railW * 0.65;
+
+          // Relleno estilo cristal translúcido en todo el borde/riel entre el contorno interno y el marco exterior redondeado
+          ctx.save();
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(outerLeft, outerTop, outerW, outerH, outerRadius);
+          } else {
+            ctx.rect(outerLeft, outerTop, outerW, outerH);
+          }
+          tracePlayfieldContour(ctx, hasHoles);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.055)';
+          ctx.fill('evenodd');
+          ctx.restore();
+
+          // Borde exterior principal redondeado (cristal)
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(outerLeft, outerTop, outerW, outerH, outerRadius);
+          } else {
+            ctx.rect(outerLeft, outerTop, outerW, outerH);
+          }
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
           ctx.lineWidth = 1.6;
-          const cutR = pocketR + 2;
+          ctx.stroke();
 
-          drawHorizontalSegmentWithCuts(ctx, left, right, top, holesToCut, cutR);
-          drawHorizontalSegmentWithCuts(ctx, left, right, bottom, holesToCut, cutR);
-          drawVerticalSegmentWithCuts(ctx, top, bottom, left, holesToCut, cutR);
-          drawVerticalSegmentWithCuts(ctx, top, bottom, right, holesToCut, cutR);
+          // Línea sutil del rectángulo de centros de hoyos (solo fuera de los hoyos para no atravesarlos)
+          ctx.save();
+          if (hasHoles) {
+            ctx.beginPath();
+            ctx.rect(outerLeft, outerTop, outerW, outerH);
+            holesToCut.forEach(h => {
+              ctx.moveTo(h.x + h.r, h.y);
+              ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+            });
+            ctx.clip('evenodd');
+          }
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(pocketCenterRectX, pocketCenterRectY, pocketCenterRectW, pocketCenterRectH);
+          ctx.restore();
+
+          // Puntos/diamantes reglamentarios sobre el marco exterior (3 por cada tramo largo, 3 en los cortos)
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          const midRailOffset = (railW + sideInset) * 0.5;
+          const halfSpanW = (right - left) * 0.5;
+          for (let i = 1; i <= 3; i++) {
+            const frac = i / 4;
+            // Tramo izquierdo superior e inferior
+            [left + halfSpanW * frac, (left + right) * 0.5 + halfSpanW * frac].forEach(dx => {
+              ctx.beginPath();
+              ctx.arc(dx, top - midRailOffset, 1.4, 0, Math.PI * 2);
+              ctx.arc(dx, bottom + midRailOffset, 1.4, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            // Bandas cortas izquierda y derecha
+            const dy = top + (bottom - top) * frac;
+            ctx.beginPath();
+            ctx.arc(left - midRailOffset, dy, 1.4, 0, Math.PI * 2);
+            ctx.arc(right + midRailOffset, dy, 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Narices de banda internas con embudos inclinados hacia cada tronera
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+          ctx.lineWidth = 1.8;
+
+          drawHorizontalSegmentWithCuts(ctx, left, right, top, holesToCut);
+          drawHorizontalSegmentWithCuts(ctx, left, right, bottom, holesToCut);
+          drawVerticalSegmentWithCuts(ctx, top, bottom, left, holesToCut);
+          drawVerticalSegmentWithCuts(ctx, top, bottom, right, holesToCut);
+
+          // Dibujar las mandíbulas inclinadas conectando las bandas con los bordes a la mitad de cada hoyo
+          holesToCut.forEach(h => {
+            const jaws = getPocketFunnelJaws(h);
+            jaws.forEach(j => {
+              ctx.beginPath();
+              ctx.moveTo(j.x1, j.y1);
+              ctx.lineTo(j.x2, j.y2);
+              ctx.stroke();
+            });
+          });
+
           ctx.restore();
         }
 
-        function drawHorizontalSegmentWithCuts(ctx, xStart, xEnd, yLine, holesToCut, cutR) {
+        function drawHorizontalSegmentWithCuts(ctx, xStart, xEnd, yLine, holesToCut) {
           const intervals = [];
           holesToCut.forEach(h => {
-            const dy = Math.abs(h.y - yLine);
-            if (dy < cutR) {
-              const dx = Math.sqrt(cutR * cutR - dy * dy);
-              intervals.push([Math.max(xStart, h.x - dx), Math.min(xEnd, h.x + dx)]);
+            const isTopHole = h.y < (top + bottom) * 0.5;
+            const matchesLine = (isTopHole && Math.abs(yLine - top) < 1) || (!isTopHole && Math.abs(yLine - bottom) < 1);
+            if (!matchesLine) return;
+
+            if (h.type === 'side') {
+              intervals.push([Math.max(xStart, h.x - sideJawGap), Math.min(xEnd, h.x + sideJawGap)]);
+            } else {
+              const isLeftHole = h.x < (left + right) * 0.5;
+              if (isLeftHole) {
+                intervals.push([xStart, Math.min(xEnd, xStart + cornerJawGap)]);
+              } else {
+                intervals.push([Math.max(xStart, xEnd - cornerJawGap), xEnd]);
+              }
             }
           });
           intervals.sort((a, b) => a[0] - b[0]);
@@ -6561,13 +6818,19 @@
           }
         }
 
-        function drawVerticalSegmentWithCuts(ctx, yStart, yEnd, xLine, holesToCut, cutR) {
+        function drawVerticalSegmentWithCuts(ctx, yStart, yEnd, xLine, holesToCut) {
           const intervals = [];
           holesToCut.forEach(h => {
-            const dx = Math.abs(h.x - xLine);
-            if (dx < cutR) {
-              const dy = Math.sqrt(cutR * cutR - dx * dx);
-              intervals.push([Math.max(yStart, h.y - dy), Math.min(yEnd, h.y + dy)]);
+            if (h.type === 'side') return;
+            const isLeftHole = h.x < (left + right) * 0.5;
+            const matchesLine = (isLeftHole && Math.abs(xLine - left) < 1) || (!isLeftHole && Math.abs(xLine - right) < 1);
+            if (!matchesLine) return;
+
+            const isTopHole = h.y < (top + bottom) * 0.5;
+            if (isTopHole) {
+              intervals.push([yStart, Math.min(yEnd, yStart + cornerJawGap)]);
+            } else {
+              intervals.push([Math.max(yStart, yEnd - cornerJawGap), yEnd]);
             }
           });
           intervals.sort((a, b) => a[0] - b[0]);
@@ -6619,26 +6882,38 @@
             return;
           }
 
-          drawTableBorderExcludingHoles(ctx, activePockets);
+          drawTableBorderExcludingHoles(ctx, allPockets);
 
           allPockets.forEach((hole, idx) => {
-            if (!activeHoleSet.has(idx)) return;
+            const isValid = activeHoleSet.has(idx);
+            const r = hole.r;
+            ctx.save();
             ctx.beginPath();
-            ctx.arc(hole.x, hole.y, pocketR, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(255,255,255,0.16)';
+            ctx.arc(hole.x, hole.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = isValid ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.04)';
             ctx.fill();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = isValid ? '#ffffff' : 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = isValid ? 2 : 1.3;
+            if (!isValid) ctx.setLineDash([3, 3]);
             ctx.stroke();
+            ctx.setLineDash([]);
 
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '700 9px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('HOYO', hole.x, hole.y + (hole.y < h * 0.5 ? pocketR + 11 : -pocketR - 5));
+            if (!isValid) {
+              const rCross = r * 0.42;
+              ctx.beginPath();
+              ctx.moveTo(hole.x - rCross, hole.y - rCross);
+              ctx.lineTo(hole.x + rCross, hole.y + rCross);
+              ctx.moveTo(hole.x + rCross, hole.y - rCross);
+              ctx.lineTo(hole.x - rCross, hole.y + rCross);
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+            }
+            ctx.restore();
           });
 
           if (phase === 'aim') {
-            const proj = computeAimProjection(cueBall, aimAngle, objBall, activePockets);
+            const proj = computeAimProjection(cueBall, aimAngle, objBall, allPockets);
             drawGhostImpactPreview(ctx, cueBall, proj);
             drawBall(ctx, objBall.x, objBall.y, false);
             drawBall(ctx, cueBall.x, cueBall.y, true);
